@@ -501,6 +501,33 @@
   .dash-table th, .dash-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   .dash-table th { color: var(--sub); font-weight: 700; }
   .dash-table tbody tr:hover { background: var(--card-2); }
+  /* [TANITA-SEGMENTAL-VIZ] 部位別の左右バランス（中央から左右へ伸ばす棒・1 指標＝筋肉量のみ＝単一スケール） */
+  .bc-seg-row { display: grid; grid-template-columns: 2.5em 4.2em minmax(0, 1fr) minmax(0, 1fr) 4.2em 12em; align-items: center; column-gap: 6px; row-gap: 2px; margin-top: 6px; min-width: 0; }
+  .bc-seg-axis { font-size: 11px; color: var(--sub); margin-top: 10px; }
+  .bc-seg-axis > div:nth-child(3) { text-align: right; }
+  .bc-seg-label { font-weight: 700; font-size: 13px; }
+  .bc-seg-val { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bc-seg-val.is-left { text-align: right; }
+  .bc-seg-track { display: flex; min-width: 0; }
+  .bc-seg-track.is-left { justify-content: flex-end; }
+  .bc-seg-bar { height: 14px; background: var(--accent); }
+  .bc-seg-track.is-left .bc-seg-bar { border-radius: 3px 0 0 3px; }
+  .bc-seg-track.is-right .bc-seg-bar { border-radius: 0 3px 3px 0; margin-left: 2px; }
+  .bc-seg-diff { font-size: 12px; color: var(--sub); }
+  .bc-seg-diff-num { color: var(--ink); font-weight: 700; }
+  .bc-seg-caption { caption-side: top; text-align: left; font-size: 12px; color: var(--sub); padding-bottom: 4px; }
+  .bc-seg-table-wrap { overflow-x: auto; max-width: 100%; }
+  .bc-seg-table-wrap th, .bc-seg-table-wrap td { white-space: nowrap; }
+  .bc-seg-scale-note { font-size: 11px; color: var(--sub); margin: 4px 0 0; }
+  .u-num { font-variant-numeric: tabular-nums; }
+  .dash-table .u-num { text-align: right; }
+  .bc-seg-card { container-type: inline-size; }
+  @container (max-width: 520px) {
+    .bc-seg-row { grid-template-columns: 2em 3.6em minmax(0, 1fr) minmax(0, 1fr) 3.6em; column-gap: 4px; }
+    .bc-seg-val { font-size: 11px; }
+    .bc-seg-diff { grid-column: 2 / -1; }
+    .bc-seg-axis > div:last-child { display: none; }
+  }
 
   /* ===== フッター ===== */
   .dash-footer {
@@ -963,6 +990,7 @@
   <!-- TANITAFIT-002: TANITA 体組成計の拡張指標（HealthKit 非対応）。帯評価＋small multiples 推移（単一軸・VDR-02）。 -->
   <h3>体組成 拡張指標（TANITA）</h3>
   <div id="bodycomp-latest" class="u-mt-sm"></div>       <!-- 帯バッジ＋最新値カード -->
+  <div id="bodycomp-segmental" class="u-mt-sm"></div>    <!-- TANITA-SEGMENTAL-VIZ: 部位別の左右バランス -->
   <div id="chart-bodycomp-multi" class="u-mt-sm">
     <p class="dash-loading">読み込み中...</p>
   </div>
@@ -3307,6 +3335,7 @@
     // M-4: range はサーバ側で解決するためフロントは {} を送る（cache variants 漏れ回避）。
     callApi('api_getBodyCompositionSeries', {}, function(bc) {
       renderBodyCompLatest(bc && bc.latest);
+      renderBodyCompSegmental(bc && bc.segmental); // TANITA-SEGMENTAL-VIZ（無ければ何も出さない）
       renderBodyCompositionMulti(bc || {});
     }, function(err) {
       renderBodyCompEmpty(err || '取得エラー'); // 取得失敗は未計測と区別（err を渡す）
@@ -3617,6 +3646,106 @@
     box.appendChild(card);
   }
 
+  // [TANITA-SEGMENTAL-VIZ] 部位別の左右バランス（筋肉量の左右を中央から左右へ伸ばす棒＋全部位の表）。
+  // 色だけに頼らず数値と「左右差」の文言を併記（VDR-03）。評価の帯は付けない（機種共通の公式基準が無い）。
+  // scaleMax: 腕と脚で共通の最大値（1 指標＝1 スケール・uiux Major 対応）。
+  function segmentalBalanceRow(label, pair, scaleMax) {
+    var row = document.createElement('div');
+    row.className = 'bc-seg-row';
+    var max = scaleMax || Math.max(pair.left || 0, pair.right || 0);
+    var txt = function(v) { return (v === null || v === undefined) ? '—' : formatNumber(v, 1) + ' kg'; };
+    var cellOf = function(cls, text) { var c = document.createElement('div'); c.className = cls; if (text !== undefined) c.textContent = text; return c; };
+    var barCell = function(v, cls, ariaLabel) {
+      var c = cellOf('bc-seg-track ' + cls);
+      var bar = document.createElement('div'); bar.className = 'bc-seg-bar';
+      bar.style.width = (v !== null && v !== undefined && max > 0) ? Math.max(2, Math.round(v / max * 100)) + '%' : '0';
+      c.setAttribute('aria-hidden', 'true');
+      c.appendChild(bar);
+      return c;
+    };
+    var lab = cellOf('bc-seg-label', label); lab.setAttribute('aria-hidden', 'true');
+    row.appendChild(lab);
+    var lv = cellOf('bc-seg-val is-left', txt(pair.left)); lv.setAttribute('aria-hidden', 'true');
+    row.appendChild(lv);
+    row.appendChild(barCell(pair.left, 'is-left', label + ' 左'));
+    row.appendChild(barCell(pair.right, 'is-right', label + ' 右'));
+    var rv = cellOf('bc-seg-val is-right', txt(pair.right)); rv.setAttribute('aria-hidden', 'true');
+    row.appendChild(rv);
+    var diffNum, diffNote = '';
+    if (pair.diff_pct === null || pair.diff_pct === undefined) diffNum = '—';
+    else if (pair.diff_pct === 0) diffNum = '0%';
+    else { diffNum = formatNumber(Math.abs(pair.diff_pct), 1) + '%'; diffNote = '（' + (pair.diff_pct > 0 ? '右' : '左') + 'が多い）'; }
+    var diff = cellOf('bc-seg-diff'); diff.setAttribute('aria-hidden', 'true');
+    diff.appendChild(document.createTextNode('左右差 '));
+    var strong = document.createElement('strong'); strong.className = 'bc-seg-diff-num'; strong.textContent = diffNum;
+    diff.appendChild(strong);
+    if (diffNote) diff.appendChild(document.createTextNode(diffNote));
+    row.appendChild(diff);
+    // 読み上げは行で 1 回（棒と値のセルは aria-hidden）
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', label + ' 左 ' + txt(pair.left) + '・右 ' + txt(pair.right) + '・左右差 ' + diffNum + diffNote);
+    return row;
+  }
+
+  function renderBodyCompSegmental(seg) {
+    var box = clearChildren('bodycomp-segmental');
+    if (!box || !seg || !Array.isArray(seg.parts)) return;
+    var card = document.createElement('div');
+    card.className = 'dash-form-card bc-seg-card'; // container query で狭い枠でも崩さない
+    var head = document.createElement('div');
+    head.style.display = 'flex'; head.style.alignItems = 'baseline'; head.style.gap = '8px'; head.style.flexWrap = 'wrap';
+    var title = document.createElement('span');
+    title.textContent = '🧍 部位別の左右バランス（筋肉量）'; title.style.fontWeight = '700'; title.style.fontSize = '15px';
+    head.appendChild(title);
+    if (seg.measured_at) {
+      var ts = document.createElement('span');
+      ts.textContent = String(seg.measured_at).slice(0, 16).replace('T', ' ');
+      ts.style.fontSize = '12px'; ts.style.color = 'var(--sub)';
+      head.appendChild(ts);
+    }
+    if (seg.source) head.appendChild(bodycompSourceChip(seg.source));
+    card.appendChild(head);
+    if (seg.is_latest === false) {
+      var note = document.createElement('p');
+      note.className = 'dash-note';
+      note.textContent = '最新の計測には部位別の値が無いため、部位別の値がある直近の計測を表示しています。';
+      card.appendChild(note);
+    }
+    var axis = document.createElement('div'); axis.className = 'bc-seg-row bc-seg-axis'; axis.setAttribute('aria-hidden', 'true');
+    ['', '', '左 ◀', '▶ 右', '', ''].forEach(function(t) { var c = document.createElement('div'); c.textContent = t; axis.appendChild(c); });
+    card.appendChild(axis);
+    var bal = seg.balance || {};
+    var scaleMax = 0;
+    [bal.arm, bal.leg].forEach(function(pr) { if (pr) scaleMax = Math.max(scaleMax, pr.left || 0, pr.right || 0); });
+    if (bal.arm) card.appendChild(segmentalBalanceRow('腕', bal.arm, scaleMax));
+    if (bal.leg) card.appendChild(segmentalBalanceRow('脚', bal.leg, scaleMax));
+    var scaleNote = document.createElement('p'); scaleNote.className = 'bc-seg-scale-note';
+    scaleNote.textContent = '棒の長さは腕・脚で共通の目盛り（最大値＝最長）。';
+    card.appendChild(scaleNote);
+
+    var table = document.createElement('table'); table.className = 'dash-table u-mt-sm';
+    var cap = document.createElement('caption'); cap.className = 'bc-seg-caption'; cap.textContent = '部位別の値（— はその計測に無い値）';
+    table.appendChild(cap);
+    var thead = document.createElement('thead'); var hr = document.createElement('tr');
+    ['部位', '筋肉量', '体脂肪量', '体脂肪率'].forEach(function(h, hi) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = h; if (hi > 0) th.className = 'u-num'; hr.appendChild(th); });
+    thead.appendChild(hr); table.appendChild(thead);
+    var tb = document.createElement('tbody');
+    var cell = function(v, unit) { return (v === null || v === undefined) ? '—' : formatNumber(v, 1) + (unit === '%' ? '%' : ' ' + unit); };
+    seg.parts.forEach(function(p) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th'); th.scope = 'row'; th.textContent = p.label; tr.appendChild(th);
+      [cell(p.muscle_kg, 'kg'), cell(p.fat_kg, 'kg'), cell(p.fat_pct, '%')].forEach(function(t) {
+        var td = document.createElement('td'); td.textContent = t; td.className = 'u-num'; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    var scroller = document.createElement('div'); scroller.className = 'bc-seg-table-wrap';
+    scroller.appendChild(table);
+    card.appendChild(scroller);
+    box.appendChild(card);
+  }
+
   // 拡張指標の推移 small multiples（1指標=1チャート・単一軸・棒折れ線混在なし・VDR-02）。
   function renderBodyCompositionMulti(bc) {
     var multi = document.getElementById('chart-bodycomp-multi');
@@ -3696,6 +3825,7 @@
   // errMsg 有り=API 取得失敗（load-error）、無し=正常だが未計測。両者を文言で区別する（Trends の setError 慣行に準拠）。
   function renderBodyCompEmpty(errMsg) {
     clearChildren('bodycomp-latest');
+    clearChildren('bodycomp-segmental');
     var multi = document.getElementById('chart-bodycomp-multi');
     if (!multi) return;
     while (multi.firstChild) multi.removeChild(multi.firstChild);
