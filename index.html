@@ -205,15 +205,16 @@
   .dash-nav a.active { background: var(--accent); color: var(--on-accent); box-shadow: var(--sh-sm); }
   .dash-user { margin-left: auto; display: flex; align-items: center; gap: 8px; }
   .dash-user-email { color: var(--sub); font-size: 12px; }
+  /* DASH-WORKERS-001 ④ minor: 枠線は --line（対ヘッダ 1.13:1）ではなく --field-border（3:1 以上）で押せる物と分かるようにする */
   .dash-btn-refresh, .dash-theme-toggle {
-    background: transparent; border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: transparent; border: 1px solid var(--field-border); border-radius: var(--r-sm);
     width: 36px; height: 36px; cursor: pointer; color: var(--sub); font-size: 15px;
     display: inline-flex; align-items: center; justify-content: center;
     transition: background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease);
   }
   .dash-btn-refresh:hover, .dash-theme-toggle:hover { background: var(--accent-soft); color: var(--accent-tx); border-color: var(--accent); }
   .dash-btn-logout {
-    background: none; border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: none; border: 1px solid var(--field-border); border-radius: var(--r-sm);
     padding: 7px 12px; cursor: pointer; color: var(--sub); font-size: 12px;
     text-decoration: none; display: inline-flex; align-items: center;
     transition: all .2s var(--ease);
@@ -392,6 +393,31 @@
   }
   .dash-tabs button { border-color: transparent; background: transparent; min-height: 32px; white-space: nowrap; }
   .dash-tabs button:hover { border-color: transparent; }
+  /* DASH-WORKERS-001 ④ minor: 指で押す端末では期間・粒度のボタンを 44px 以上にする */
+  @media (pointer: coarse) {
+    .dash-controls button, .dash-tabs button, .dash-controls select { min-height: 44px; }
+  }
+  /* DASH-WORKERS-001 ④ M1: 読み込み中はページの上端に細い帯を出し、再読込ボタンを回す（前回の値が出ていても反応が見える） */
+  .dash-page { position: relative; }
+  .dash-page.is-busy::before {
+    content: ''; position: absolute; top: -12px; left: 0; height: 3px; width: 40%;
+    background: var(--accent); border-radius: 2px; animation: dash-busy 1.1s var(--ease) infinite;
+  }
+  @keyframes dash-busy { from { left: 0; } to { left: 60%; } }
+  .dash-btn-refresh.is-busy { cursor: progress; color: var(--accent-tx); border-color: var(--accent); }
+  .dash-btn-refresh.is-busy span { display: inline-block; animation: dash-spin .9s linear infinite; }
+  @keyframes dash-spin { to { transform: rotate(360deg); } }
+  /* 期間を戻した知らせ: 地の色とアイコンで、ただの説明文と見分けられるようにする（uiux 再レビュー minor 3） */
+  .dash-range-notice {
+    display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 8px 12px;
+    background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--r-sm); color: var(--ink); font-size: 13px;
+  }
+  .dash-range-notice-icon { color: var(--accent-tx); font-weight: 700; flex: none; }
+  .dash-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    .dash-page.is-busy::before { animation: none; width: 100%; opacity: .6; }
+    .dash-btn-refresh.is-busy span { animation: none; }
+  }
   @media (max-width: 768px) {
     .dash-controls { flex-wrap: wrap; }
     .dash-controls-label { flex: 1 0 100%; padding-bottom: 0; }
@@ -471,6 +497,8 @@
     padding: 12px; border-radius: var(--r-sm); margin: 12px 0;
   }
   [data-theme="dark"] .dash-error { background: #2a1a1a; }
+  .dash-error-text { margin: 0; }
+  .dash-error .dash-btn-sm { margin-top: 10px; min-height: 44px; }
   .dash-skeleton {
     background: linear-gradient(90deg, var(--soft) 25%, var(--card-2) 50%, var(--soft) 75%);
     background-size: 200% 100%; animation: dash-skel 1.5s infinite;
@@ -718,7 +746,7 @@
   <link rel="stylesheet" href="pages-shell.css">
   <script src="config.js"></script>
   <script src="pages-shell.js"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer onload="window.__dashOnGisLoad && window.__dashOnGisLoad()"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer onload="window.__dashOnGisLoad && window.__dashOnGisLoad()" onerror="window.__dashOnGisError && window.__dashOnGisError()"></script>
 </head>
 <body>
   <!-- [DASH-PAGES-001] ログイン画面（build-pages.js が <body> 直後へ差し込む・GAS 版には無い） -->
@@ -728,10 +756,10 @@
         <path d="M32 7 L48 30 H16 Z"/><path d="M32 57 L16 34 H48 Z" opacity=".4"/>
       </svg>
       <h1 id="pages-gate-title" class="pages-gate-title">マイヘルスダッシュボード</h1>
-      <p class="pages-gate-lead">Google アカウントでログインすると、記録を読み込みます。閲覧できるのは許可されたアカウントだけです。</p>
+      <p class="pages-gate-lead">Google アカウントでログインすると、記録を読み込みます。</p>
       <div id="pages-gate-button" class="pages-gate-button"></div>
       <p id="pages-gate-msg" class="pages-gate-msg" role="status" aria-live="polite"></p>
-      <p class="pages-gate-hint">ボタンを押すとアカウントを選べます。ブラウザで複数の Google アカウントにログインしていても、ここで選んだアカウントで開きます。</p>
+      <p class="pages-gate-hint">入れるのは @1000says.com の Google アカウントだけです。個人の Gmail では入れません。ログインは約 1 時間、またはタブを閉じるまで有効です。</p>
     </div>
   </div>
 
@@ -756,7 +784,8 @@
       <div class="dash-user">
         <span id="dash-user-email" class="dash-user-email"></span>
         <button id="dash-theme-toggle" class="dash-theme-toggle" title="ダークモード切替" aria-label="テーマ切替">🌙</button>
-        <button id="dash-refresh" class="dash-btn-refresh" title="キャッシュ更新" aria-label="再読み込み">↻</button>
+        <button id="dash-refresh" class="dash-btn-refresh" title="キャッシュ更新" aria-label="再読み込み"><span aria-hidden="true">↻</span></button>
+        <span id="dash-busy-status" class="dash-sr-only" role="status" aria-live="polite"></span>
         <a id="dash-logout" class="dash-btn-logout" href="https://accounts.google.com/Logout" target="_blank" rel="noopener noreferrer" title="Google アカウントからログアウト">ログアウト</a>
       </div>
     </div>
@@ -784,16 +813,16 @@
   <div id="home-bodycomp-ref"></div>
 
   <div id="home-report-summary" class="dash-summary-banner">
-    <p class="dash-loading">読み込み中...</p>
+    <p class="dash-loading is-pending">読み込み中...</p>
   </div>
 
   <div id="home-kpi-groups">
-    <p class="dash-loading">読み込み中...</p>
+    <p class="dash-loading is-pending">読み込み中...</p>
   </div>
 
   <h3 class="u-mt-lg">トレーニング（直近）</h3>
   <div class="dash-grid" id="home-training-cards">
-    <p class="dash-loading">読み込み中...</p>
+    <p class="dash-loading is-pending">読み込み中...</p>
   </div>
 
   <p class="dash-note">
@@ -806,7 +835,7 @@
     <button id="home-diag-toggle" class="dash-btn-sm">📊 診断情報を表示 / 非表示</button>
   </div>
   <div id="home-diag-panel" class="dash-diag-panel" style="display: none;">
-    <p class="dash-loading">読み込み中...</p>
+    <p class="dash-loading is-pending">読み込み中...</p>
   </div>
 </div>
 
@@ -829,8 +858,8 @@
     <span class="dash-controls-label" id="workout-range-label">期間:</span>
     <div class="dash-tabs" role="group" aria-labelledby="workout-range-label">
       <button data-range="7d">7日</button>
-      <button data-range="30d" class="active">30日</button>
-      <button data-range="90d">90日</button>
+      <button data-range="30d">30日</button>
+      <button data-range="90d" class="active">90日</button>
       <button data-range="180d">180日</button>
       <button data-range="365d">1年</button>
     </div>
@@ -848,7 +877,7 @@
 
   <h3>🎯 部位別サマリー（選択期間）</h3>
   <div class="dash-grid" id="body-part-summary-cards">
-    <p class="dash-loading">読み込み中...</p>
+    <p class="dash-loading is-pending">読み込み中...</p>
   </div>
 
   <div class="dash-chart-container">
@@ -911,7 +940,7 @@
     Health Auto Export で書き出される日次指標。Todoist の筋トレ（無酸素）とは別系統で集計する。
   </p>
   <div class="dash-grid" id="aerobic-metric-cards">
-    <p class="dash-loading">読み込み中...</p>
+    <p class="dash-loading is-pending">読み込み中...</p>
   </div>
   <div class="dash-chart-container">
     <p class="dash-chart-title">アクティブエネルギー / 運動時間 / 歩行+走行距離 / 上った階数（日次推移）</p>
@@ -930,8 +959,8 @@
     <span class="dash-controls-label" id="health-range-label">期間:</span>
     <div class="dash-tabs" role="group" aria-labelledby="health-range-label">
       <button data-range="7d">7日</button>
-      <button data-range="30d" class="active">30日</button>
-      <button data-range="90d">90日</button>
+      <button data-range="30d">30日</button>
+      <button data-range="90d" class="active">90日</button>
       <button data-range="180d">180日</button>
       <button data-range="365d">1年</button>
       <!-- T-125: 長期レンジ（サーバ側 range は日数の汎用パース＝フロント追加のみで成立） -->
@@ -984,7 +1013,7 @@
 
   <h3>体組成 変動（直近 12 ヶ月 差分）</h3>
   <div class="dash-grid" id="trends-composition-cards">
-    <p class="dash-loading">読み込み中...</p>
+    <p class="dash-loading is-pending">読み込み中...</p>
   </div>
 
   <!-- TANITAFIT-002: TANITA 体組成計の拡張指標（HealthKit 非対応）。帯評価＋small multiples 推移（単一軸・VDR-02）。 -->
@@ -992,7 +1021,7 @@
   <div id="bodycomp-latest" class="u-mt-sm"></div>       <!-- 帯バッジ＋最新値カード -->
   <div id="bodycomp-segmental" class="u-mt-sm"></div>    <!-- TANITA-SEGMENTAL-VIZ: 部位別の左右バランス -->
   <div id="chart-bodycomp-multi" class="u-mt-sm">
-    <p class="dash-loading">読み込み中...</p>
+    <p class="dash-loading is-pending">読み込み中...</p>
   </div>
   <p class="dash-note">
     ※ TANITA 体組成計の計測値。HealthKit 非対応の拡張指標をここで確認できる。
@@ -1003,7 +1032,7 @@
 
   <h3>月次ハイライト（指標別の最大 / 最小月）</h3>
   <div id="trends-highlights-grid" class="dash-grid">
-    <p class="dash-loading">読み込み中...</p>
+    <p class="dash-loading is-pending">読み込み中...</p>
   </div>
 
   <!-- v0.7.2 / T-104: 1指標=1チャート（単一軸）の small multiples グリッド（棒×折れ線3軸重なりを廃止） -->
@@ -1019,7 +1048,7 @@
   <div class="dash-chart-container">
     <p class="dash-chart-title">相関ヒント（|r| ≥ 0.3・Pearson 相関係数）</p>
     <div id="trends-correlation-hints">
-      <p class="dash-loading">読み込み中...</p>
+      <p class="dash-loading is-pending">読み込み中...</p>
     </div>
   </div>
 
@@ -1201,20 +1230,126 @@
     var args = Object.assign({ nocache: state.nocache || DEBUG }, opts || {});
     if (DEBUG) console.log('[dash][req]', name, args);
     var t0 = Date.now();
+    // DASH-WORKERS-001 ④: loadPage の中で呼ばれた取得は、その「束」に数える（束の外の呼び出しは従来どおり）
+    var ctx = loadCtx;
+    var usesRange = !!(opts && opts.range);
+    if (ctx) { ctx.pending++; if (usesRange) ctx.rangeCalls++; }
     google.script.run
       .withSuccessHandler(function(result) {
         if (DEBUG) console.log('[dash][res]', name, '(' + (Date.now() - t0) + 'ms)', result);
-        if (result && result.error) {
-          onError && onError(result.message || result.error);
-        } else {
-          onSuccess && onSuccess(result);
-        }
+        if (isStaleLoad(ctx)) return;  // 新しい読み込みが始まった後の古い応答は描かない
+        var failed = !!(result && result.error);
+        try {
+          if (failed) {
+            onError && onError(result.message || result.error);
+          } else {
+            onSuccess && onSuccess(result);
+          }
+        } finally { endLoadCall(ctx, usesRange, failed); }
       })
       .withFailureHandler(function(err) {
         if (DEBUG) console.error('[dash][err]', name, err);
-        onError && onError(err && err.message ? err.message : String(err));
+        if (isStaleLoad(ctx)) return;
+        try {
+          onError && onError(err && err.message ? err.message : String(err));
+        } finally { endLoadCall(ctx, usesRange, true); }
       })
       [name](args);
+  }
+
+  // ============================================================
+  // DASH-WORKERS-001 ④: 読み込みの束（再読込中の表示・期間変更の失敗時の戻し）
+  // ============================================================
+  var loadSeq = {};             // ページごとの最新の束の番号
+  var loadCtx = null;           // loadPage の実行中だけ置く（callApi が捕まえる）
+  var lastGoodRange = state.range;  // 最後に取得が全部成功した期間（戻し先）
+  var LOAD_GUARD_MS = 150000;   // ハンドラが呼ばれない場合の保険（Pages の時間切れ 120 秒より長い）
+
+  function isStaleLoad(ctx) {
+    return !!ctx && ctx.seq !== loadSeq[ctx.page];
+  }
+
+  function beginLoad(page, opt) {
+    var seq = (loadSeq[page] || 0) + 1;
+    loadSeq[page] = seq;
+    var ctx = {
+      page: page, seq: seq, pending: 0, failed: 0, rangeCalls: 0, rangeOk: 0, rangeFailed: 0,
+      opened: false, done: false, range: state.range,
+      prevRange: (opt && opt.prevRange) || null,
+      revertedFrom: (opt && opt.revertedFrom) || null,
+      announce: !!(opt && opt.announce), timer: null
+    };
+    setBusy(page, true, ctx.announce);
+    ctx.timer = setTimeout(function() { finishLoad(ctx, true); }, LOAD_GUARD_MS);
+    return ctx;
+  }
+
+  function endLoadCall(ctx, usesRange, failed) {
+    if (!ctx || ctx.done) return;
+    if (usesRange) { if (failed) ctx.rangeFailed++; else ctx.rangeOk++; }
+    if (failed) ctx.failed++;
+    ctx.pending--;
+    if (ctx.opened && ctx.pending <= 0) finishLoad(ctx, false);
+  }
+
+  function finishLoad(ctx, timedOut) {
+    if (ctx.done) return;
+    ctx.done = true;
+    clearTimeout(ctx.timer);
+    if (isStaleLoad(ctx)) return;  // 新しい束が引き継いでいる
+    var rangeBad = ctx.rangeFailed > 0 || (timedOut && ctx.rangeOk < ctx.rangeCalls);
+    var anyBad = ctx.failed > 0 || (timedOut && ctx.pending > 0);
+    var revert = rangeBad && ctx.prevRange && ctx.prevRange !== ctx.range && currentPage() === ctx.page;
+    // 読み上げは結果に合わせる（失敗したのに「終わりました」と言わない）
+    setBusy(ctx.page, false, ctx.announce ? (revert ? '期間を読み込めなかったため、前の期間に戻します' :
+      (anyBad ? '一部を読み込めませんでした' : '読み込みが終わりました')) : '');
+    if (ctx.rangeCalls > 0 && !rangeBad) lastGoodRange = ctx.range;
+    if (ctx.revertedFrom) { showRangeNotice(ctx.page, ctx.revertedFrom, ctx.range, rangeBad); return; }
+    // 期間を変えた取得が 1 件でも失敗したら、選択表示とグラフを前の期間にそろえ直す（別ページへ移った後は触らない）
+    if (revert) {
+      state.range = ctx.prevRange;
+      syncRangeButtons();
+      loadPage(ctx.page, { revertedFrom: ctx.range });
+    }
+  }
+
+  // announce: 読み上げる文（開始時は真なら「読み込み中です」・終了時は finishLoad が結果に合わせた文を渡す）
+  function setBusy(page, on, announce) {
+    var el = document.getElementById('page-' + page);
+    if (el) { el.classList.toggle('is-busy', on); el.setAttribute('aria-busy', on ? 'true' : 'false'); }
+    if (page !== currentPage()) return;
+    var btn = document.getElementById('dash-refresh');
+    if (btn) {
+      btn.classList.toggle('is-busy', on);
+      btn.setAttribute('aria-disabled', on ? 'true' : 'false');  // disabled にするとキーボードのフォーカスが外れる
+      btn.setAttribute('aria-label', on ? '読み込み中' : '再読み込み');
+    }
+    if (announce) setText('dash-busy-status', on ? '読み込み中です' : announce);
+  }
+
+  function rangeLabel(r) {
+    var b = document.querySelector('[data-range="' + r + '"]');
+    return b ? b.textContent : r;
+  }
+
+  function showRangeNotice(page, failedRange, shownRange, alsoFailed) {
+    var el = document.getElementById('page-' + page + '-error');
+    if (!el) return;
+    var p = document.createElement('p');
+    p.className = 'dash-range-notice';
+    p.setAttribute('role', 'status');
+    var icon = document.createElement('span');
+    icon.className = 'dash-range-notice-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '↩';
+    p.appendChild(icon);
+    var txt = document.createElement('span');
+    // 戻した期間の読み直しも失敗したときは「戻しました」と言わない
+    txt.textContent = alsoFailed
+      ? '「' + rangeLabel(failedRange) + '」も「' + rangeLabel(shownRange) + '」も読み込めませんでした。時間をおいて再読み込みしてください。'
+      : '「' + rangeLabel(failedRange) + '」の期間を読み込めなかったため、「' + rangeLabel(shownRange) + '」の表示に戻しました。もう一度選ぶと読み直します。';
+    p.appendChild(txt);
+    el.appendChild(p);
   }
 
   function setText(id, text) {
@@ -1228,8 +1363,41 @@
     while (el.firstChild) el.removeChild(el.firstChild);
     var div = document.createElement('div');
     div.className = 'dash-error';
-    div.textContent = 'エラー: ' + msg;
+    div.setAttribute('role', 'alert');
+    var txt = document.createElement('p');
+    txt.className = 'dash-error-text';
+    txt.textContent = '読み込めませんでした。' + msg;
+    div.appendChild(txt);
+    // ページ単位の失敗には、その場でやり直せるボタンを 1 つ置く
+    var m = /^page-([a-z]+)-error$/.exec(containerId);
+    if (m) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dash-btn-sm';
+      btn.textContent = 'もう一度読み込む';
+      btn.addEventListener('click', function() { loadPage(m[1]); });
+      div.appendChild(btn);
+    }
     el.appendChild(div);
+  }
+
+  // DASH-WORKERS-001: 取得に失敗した欄の「読み込み中」を残さない。前回の値が出ている欄は触らない。
+  var PENDING = {
+    home: ['home-report-summary', 'home-kpi-groups', 'home-training-cards'],
+    workout: ['body-part-summary-cards'],
+    aerobic: ['aerobic-metric-cards'],
+    trends: ['trends-composition-cards', 'trends-highlights-grid', 'trends-correlation-hints']
+  };
+  function settlePending(ids, failed) {
+    ids.forEach(function(id) {
+      var box = document.getElementById(id);
+      if (!box) return;
+      box.querySelectorAll(failed ? '.dash-loading.is-pending' : '.dash-loading.is-failed').forEach(function(p) {
+        p.classList.toggle('is-pending', !failed);
+        p.classList.toggle('is-failed', failed);
+        p.textContent = failed ? '読み込めませんでした' : '読み込み中...';
+      });
+    });
   }
 
   function clearChildren(id) {
@@ -1272,12 +1440,23 @@
   // ============================================================
   // ページ別ロード
   // ============================================================
-  function loadPage(page) {
-    if (page === 'home') loadHome();
-    else if (page === 'workout') loadWorkout();
-    else if (page === 'health') loadHealth();
-    else if (page === 'trends') loadTrends();
-    else if (page === 'settings') loadSettings();
+  function loadPage(page, opt) {
+    clearChildren('page-' + page + '-error');  // 前回の失敗を残さない
+    settlePending(PENDING[page] || [], false);
+    if (page === 'workout') settlePending(PENDING.aerobic, false);
+    var ctx = beginLoad(page, opt);
+    loadCtx = ctx;
+    try {
+      if (page === 'home') loadHome();
+      else if (page === 'workout') loadWorkout();
+      else if (page === 'health') loadHealth();
+      else if (page === 'trends') loadTrends();
+      else if (page === 'settings') loadSettings();
+    } finally {
+      loadCtx = null;
+      ctx.opened = true;
+      if (ctx.pending <= 0) finishLoad(ctx, false);  // 取得が 0 件・すべて同期で終わった束も閉じる
+    }
   }
 
   // --- Home ---
@@ -1296,7 +1475,7 @@
       renderHomeTraining(data.training || null);
       setText('dash-generated-at', '更新: ' + new Date(data.generated_at).toLocaleString('ja-JP'));
       renderHomeDiagnostics(data.diagnostics || {});
-    }, function(err) { setError('page-home-error', err); });
+    }, function(err) { settlePending(PENDING.home, true); setError('page-home-error', err); });
 
     // T-122b ⓒ: ヘルススコア（LINE と一貫・best-effort。失敗時はセクション非表示）
     // SC-01: 同レスポンスの goal/target で「現在の目標」読み取り専用バッジを描画（編集は設定ページ）
@@ -2463,6 +2642,7 @@
 
   // --- Workout ---
   function loadWorkout() {
+    var wErr = null, aErr = null;  // 筋トレ・有酸素の取得の失敗理由（paintAerobicError が使う）
     // v0.4.0 / T-071 WS-4: Todoist 連携ステータスバー
     callApi('api_getWorkoutDiagnostics', {}, function(diag) {
       renderTodoistStatusBar(diag);
@@ -2485,15 +2665,22 @@
       var sessionCount = (data.exercises || []).length;
       var noWorkout = sessionCount === 0 && (!data.weekly_volume || data.weekly_volume.length === 0);
       renderWorkoutSparsityBanner(sessionCount, noWorkout);
-    }, function(err) { setError('page-workout-error', err); });
+    }, function(err) { settlePending(PENDING.workout, true); setError('page-workout-error', err); wErr = err; paintAerobicError(); });
     // 有酸素（Apple Health 由来）
     callApi('api_getActivitySeries', { range: state.range }, function(data) {
       renderAerobicCards(data.items || []);
       renderAerobicChart(data.items || []);
     }, function(err) {
-      var el = document.getElementById('aerobic-metric-status');
-      if (el) el.textContent = '有酸素データ取得エラー: ' + err;
+      settlePending(PENDING.aerobic, true);
+      aErr = err || '';
+      paintAerobicError();
     });
+    // ④ minor: ページのエラー欄と同じ理由なら、有酸素の欄では理由を繰り返さない（どちらの応答が先でも同じ表示）
+    function paintAerobicError() {
+      if (aErr === null) return;
+      var el = document.getElementById('aerobic-metric-status');
+      if (el) el.textContent = '有酸素データを読み込めませんでした' + (!aErr || aErr === wErr ? '' : '（' + aErr + '）');
+    }
   }
 
   // v0.4.8 / T-072: WorkoutHistory データ希薄時のユーザ案内バナー
@@ -3191,6 +3378,7 @@
         var selected = Array.prototype.slice.call(picker.querySelectorAll('input:checked')).map(function(el) { return el.value; });
         state.health.selected = selected;
         callApi('api_getHealthSeries', { range: state.range, metrics: selected, granularity: state.granularity.health }, function(data) {
+          clearChildren('page-health-error');
           renderHealthChart(data.metrics || []);
         }, function(err) { setError('page-health-error', err); });
       });
@@ -3329,7 +3517,7 @@
       renderTrendsHighlights(data.highlights || []);
       renderTrendsChart(data.months || []);
       renderCorrelationHints(data.correlations || []);
-    }, function(err) { setError('page-trends-error', err); });
+    }, function(err) { settlePending(PENDING.trends, true); setError('page-trends-error', err); });
 
     // TANITAFIT-002: TANITA 体組成拡張指標（best-effort・独立描画）。
     // M-4: range はサーバ側で解決するためフロントは {} を送る（cache variants 漏れ回避）。
@@ -4063,14 +4251,24 @@
   // ============================================================
   // 期間切替コントロール
   // ============================================================
+  // 選択中の期間を、実際に取得する state.range に合わせる（表示が 30 日、取得が 90 日と食い違っていた）
+  function syncRangeButtons() {
+    document.querySelectorAll('[data-range]').forEach(function(b) {
+      var on = b.dataset.range === state.range;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
   function bindRangeControls() {
+    syncRangeButtons();
     document.querySelectorAll('[data-range]').forEach(function(btn) {
       btn.addEventListener('click', function() {
-        state.range = btn.dataset.range;
-        document.querySelectorAll('[data-range]').forEach(function(b) {
-          b.classList.toggle('active', b.dataset.range === state.range);
-        });
-        loadPage(currentPage());
+        var next = btn.dataset.range;
+        if (next === state.range) return;
+        var prev = lastGoodRange;  // 失敗したら、最後に読めた期間へ戻す（連打しても失敗した期間を戻し先にしない）
+        state.range = next;
+        syncRangeButtons();
+        loadPage(currentPage(), { prevRange: prev, announce: true });
       });
     });
     // v0.4.0 / T-071 WS-5: 粒度切替（data-granularity ボタン）
@@ -4095,9 +4293,11 @@
     var refresh = document.getElementById('dash-refresh');
     if (refresh) {
       refresh.addEventListener('click', function() {
+        if (refresh.getAttribute('aria-disabled') === 'true') return;  // 読み込み中の連打を受けない
+        // nocache は loadPage の中で同期に投げる取得だけに乗せる（引数は callApi の呼び出し時に固まる）
         state.nocache = true;
-        loadPage(currentPage());
-        setTimeout(function() { state.nocache = window.DASH_NOCACHE === true; }, 1000);
+        try { loadPage(currentPage(), { announce: true }); }
+        finally { state.nocache = window.DASH_NOCACHE === true; }
       });
     }
   }

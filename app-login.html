@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' https://accounts.google.com/gsi/style; img-src 'self' data: https://lh3.googleusercontent.com; connect-src https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>マイヘルスダッシュボード｜アプリのログイン</title>
+  <!-- [APP-SHELL-001] アプリの殻のログインの中継ページ。アプリがシステムのブラウザで開き、
+       ID トークンをアプリのスキームへ返す。トークンはこのページに保存しない。設計は docs/design/APP-SHELL-001_design.md -->
+  <link rel="stylesheet" href="app-login.css">
+  <script src="config.js"></script>
+  <script src="app-login.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer id="gis-client"></script>
+</head>
+<body>
+  <main class="al-panel">
+    <!-- ダッシュボードのログイン画面と同じ目印と名前（ブラウザへ移っても同じサービスだと分かるように） -->
+    <svg class="al-mark" width="44" height="44" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+      <path d="M32 7 L48 30 H16 Z"/><path d="M32 57 L16 34 H48 Z" opacity=".4"/>
+    </svg>
+    <h1 class="al-title">マイヘルスダッシュボード</h1>
+    <p class="al-lead">アプリ（HAEダッシュボード）で使う Google アカウントでログインしてください。入れるのは @1000says.com のアカウントだけです。ログインが済むと、アプリへ戻ります。</p>
+    <div id="al-button" class="al-button"></div>
+    <p id="al-msg" class="al-msg" role="status" aria-live="polite"></p>
+    <p id="al-back-wrap" class="al-back-wrap" hidden><a id="al-back" class="al-back" href="#">アプリへ戻る<span class="al-back-arrow" aria-hidden="true">→</span></a></p>
+  </main>
+</body>
+</html>
