@@ -103,6 +103,8 @@
     --warn-soft: #fbf1da;
     --info-soft: #e9ecf8;
     --on-accent: #ffffff;     /* 白 on --accent = 7.55:1 */
+    /* 睡眠の段階（APP-BODY-UI-001）。面は --card。文字の名前と時間を必ず添える */
+    --st-deep: #3b2a86; --st-core: #8a73d6; --st-rem: #1f7f86; --st-awake: #b3590f;
     /* ===== 後方互換エイリアス（旧 --color-* を新 token へ） ===== */
     --color-bg: var(--bg);
     --color-fg: var(--ink);
@@ -157,6 +159,7 @@
     --info-soft: #1c2230;
     /* dark の --accent は明色。白文字は 2.09:1 で未達のため ink 相当の暗色を on-accent に置く（8.72:1）。 */
     --on-accent: #121418;
+    --st-deep: #7a66e0; --st-core: #c6b9ff; --st-rem: #56c2c9; --st-awake: #f0a860;
   }
 
   * { box-sizing: border-box; }
@@ -592,6 +595,130 @@
     max-height: 600px; overflow-y: auto; color: var(--ink);
   }
 
+  /* ===== からだ（APP-BODY-UI-001・dashboard_body.html） =====
+     文字は 14px 以上、押せる所は 44px 以上。グラフの色は 1 色で、途中の日は斜線、選んだ日は縁で示す。 */
+  .body-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .body-head h2 { margin: 0; }
+  .body-edit-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; font-size: 14px; }
+  .body-edit-btn[hidden] { display: none; }
+  .body-edit-btn .body-icon { width: 18px; height: 18px; }
+  #page-body .dash-note { font-size: 14px; }
+  #page-body .dash-loading { font-size: 14px; }
+  #page-body .dash-btn-sm { min-height: 44px; font-size: 14px; }
+  .body-updated { margin: 4px 0 12px; }
+  .body-icon { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .body-sec { margin-bottom: 20px; }
+  .body-sec-title { font-size: 15px; margin: 0 0 8px; color: var(--sub); }
+  .body-rows { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+  .body-row, .body-edit-row {
+    display: grid; align-items: center; gap: 4px 12px; min-height: 64px; padding: 10px 14px;
+    color: var(--ink); text-decoration: none; border-top: 1px solid var(--line);
+  }
+  .body-row { grid-template-columns: 22px minmax(0, 1fr) 76px minmax(92px, auto); }
+  .body-row:first-child, .body-edit-row:first-child { border-top: none; }
+  .body-row > .body-icon, .body-edit-row > .body-icon { color: var(--accent-tx); }
+  .body-row:focus-visible { outline-offset: -3px; }
+  .body-row.is-open { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
+  @media (hover: hover) { .body-row:hover { background: var(--card-2); } .body-row.is-open:hover { background: var(--accent-soft); } }
+  .body-row-main { min-width: 0; }
+  .body-row-name { display: block; font-size: 16px; font-weight: 700; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+  .body-row-fresh { display: block; word-break: keep-all; overflow-wrap: anywhere; font-size: 14px; color: var(--sub); line-height: 1.45; }
+  .body-row-fresh.is-waiting { color: var(--warn-tx); }
+  .body-row.is-open .body-row-fresh { color: var(--ink); }  /* 選択中の地（accent-soft）では warn-tx が 4.43:1 になる */
+  .body-row-value { text-align: right; line-height: 1.2; }
+  .body-num { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 700; white-space: nowrap; }
+  .body-num.is-none { color: var(--sub); }
+  .body-unit { margin-left: 3px; font-size: 14px; color: var(--sub); white-space: nowrap; }
+  .body-spark { width: 76px; height: 30px; display: block; }
+  .body-line { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+  .body-line.is-gap { stroke-width: 1.5; stroke-dasharray: 4 4; }
+  .body-dot { fill: var(--accent); }
+  .body-dot.is-partial { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
+  .body-bar:not(.is-partial) { fill: var(--accent); }
+  .body-bar.is-partial { stroke: var(--accent); stroke-width: 1.5; }
+  .body-bar.is-picked { stroke: var(--ink); stroke-width: 1; }
+  .body-hatch { fill: var(--accent); }
+  .body-band { fill: var(--accent); opacity: .16; }
+  .body-base { stroke: var(--field-border); stroke-width: 1; }
+  .body-axis { fill: var(--sub); font-size: 14px; font-family: var(--font-body); }
+  .body-chart { display: block; max-width: 100%; height: auto; cursor: pointer; }
+  .body-none > summary, .body-table > summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 700; cursor: pointer; color: var(--accent-tx); }
+  .body-none > summary::before, .body-table > summary::before { content: '▸'; margin-right: 8px; }
+  .body-none[open] > summary::before, .body-table[open] > summary::before { content: '▾'; }
+  .body-empty { padding: 14px; margin: 0; font-size: 14px; color: var(--sub); }
+  /* 編集 */
+  .body-edit-row { grid-template-columns: 22px minmax(0, 1fr) auto; }
+  .body-edit-ctl { display: flex; align-items: center; gap: 6px; }
+  .body-btn-icon {
+    display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+    background: var(--card); color: var(--ink); border: 1px solid var(--field-border); border-radius: var(--r-sm); cursor: pointer;
+  }
+  .body-btn-icon:disabled { color: var(--sub); border-color: var(--line); opacity: .5; cursor: default; }
+  .body-place { min-height: 44px; font-size: 16px; font-family: inherit; padding: 6px 8px; background: var(--card); color: var(--ink); border: 1px solid var(--field-border); border-radius: var(--r-sm); }
+  .body-edit-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  @media (max-width: 480px) {
+    .body-edit-row { grid-template-columns: 22px minmax(0, 1fr); }
+    .body-edit-ctl { grid-column: 2; }
+    .body-row { gap: 4px 10px; padding: 10px 12px; }
+  }
+  @media (max-width: 380px) {
+    .body-row { grid-template-columns: 22px minmax(0, 1fr) minmax(84px, auto); }
+    .body-row .body-spark { display: none; }
+  }
+  /* 詳細 */
+  .body-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--accent-tx); text-decoration: none; }
+  .body-dhead { display: flex; align-items: center; gap: 10px; color: var(--accent-tx); }
+  .body-dtitle { margin: 0; font-size: 20px; color: var(--ink); outline: none; }
+  .body-big { margin: 8px 0 2px; line-height: 1.2; }
+  .body-big .body-num { font-size: 36px; }
+  .body-big .body-unit { font-size: 16px; }
+  .body-big.is-none { font-size: 22px; font-weight: 700; color: var(--sub); }
+  .body-cmp { margin: 0 0 12px; font-size: 15px; color: var(--ink); }
+  .body-cmp.is-fresh { margin: 0 0 2px; color: var(--sub); }
+  .body-periods { display: flex; margin: 8px 0 14px; }
+  .body-periods button { flex: 1; min-height: 44px; font: inherit; font-size: 15px; font-weight: 700; color: var(--sub); border-radius: var(--r-sm); border: none; cursor: pointer; }
+  .body-periods button.active { background: var(--accent); color: var(--on-accent); }
+  .body-readnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; }
+  .body-readout { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; margin: 0; font-size: 15px; font-weight: 700; }
+  .body-legend { margin: 6px 0 12px; font-size: 14px; color: var(--sub); line-height: 1.6; }
+  .body-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 8px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .body-stats dt { font-size: 14px; color: var(--sub); }
+  .body-stats dd { margin: 2px 0 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .body-table .dash-table { font-size: 14px; }
+  .body-table td { text-align: right; font-variant-numeric: tabular-nums; }
+  .body-daynav { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; }
+  .body-dayvalue { padding: 8px 0; }
+  .body-stagebar { display: flex; gap: 2px; height: 28px; border-radius: 6px; overflow: hidden; }
+  .body-stagebar .is-deep, .body-swatch.is-deep { background: var(--st-deep); }
+  .body-stagebar .is-core, .body-swatch.is-core { background: var(--st-core); }
+  .body-stagebar .is-rem, .body-swatch.is-rem { background: var(--st-rem); }
+  .body-stagebar .is-awake, .body-swatch.is-awake { background: var(--st-awake); }
+  .body-stagelist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; font-size: 14px; }
+  .body-stagelist li { display: flex; align-items: center; gap: 8px; }
+  .body-stagelist strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .body-swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+  /* 狭い画面は一覧と詳細を入れ替え、広い画面は並べる */
+  #body-detail { min-width: 0; }
+  @media (max-width: 1023px) {
+    #body-root:not(.has-detail) #body-detail { display: none; }
+    #body-root.has-detail #body-list, #body-root.has-detail .body-head, #body-root.has-detail .body-updated { display: none; }
+  }
+  @media (min-width: 1024px) {
+    .body-layout { display: grid; grid-template-columns: minmax(380px, 5fr) minmax(0, 6fr); gap: 28px; align-items: start; }
+    #body-detail { position: sticky; top: 24px; padding: 18px 22px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); max-height: calc(100vh - 48px); overflow-y: auto; }
+    .body-back { display: none; }
+    #body-root.is-editing .body-layout { grid-template-columns: minmax(0, 720px); }
+    #body-root.is-editing #body-detail { display: none; }
+  }
+
+  /* 1024〜1199px はレールで本文が狭いので、一覧の小さなグラフを外して詳細に幅を回す */
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    #body-root:not(.is-editing) .body-layout { grid-template-columns: 340px minmax(0, 1fr); gap: 20px; }
+    #body-detail { padding: 16px; }
+    .body-row { grid-template-columns: 22px minmax(0, 1fr) auto; }
+    .body-row .body-spark { display: none; }
+  }
+
   /* ===== ボトムナビ（モバイル） ===== */
   .dash-bottomnav { display: none; }
 
@@ -777,7 +904,7 @@
       <nav class="dash-nav" aria-label="ページ">
         <a href="#home" data-page="home" class="active"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span></a>
         <a href="#workout" data-page="workout"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11"/><path d="M4 9l-1.5-1.5M4 9l2 2M4 9l1.5 1.5M20 15l1.5 1.5M20 15l-2-2M20 15l-1.5-1.5"/><path d="M7.5 4.5L4.5 7.5M16.5 19.5l3-3"/></svg><span>Workout</span></a>
-        <a href="#health" data-page="health"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>Health</span></a>
+        <a href="#body" data-page="body"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg><span>からだ</span></a>
         <a href="#trends" data-page="trends"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg><span>Trends</span></a>
         <a href="#settings" data-page="settings"><svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>設定</span></a>
       </nav>
@@ -950,59 +1077,19 @@
 </div>
 
     </section>
-    <section id="page-health" class="dash-page">
-      <div class="dash-page-content">
-  <h2 class="u-mt-0">Health — 健康指標の推移（カテゴリ別）</h2>
-  <div id="page-health-error"></div>
-
-  <div class="dash-controls">
-    <span class="dash-controls-label" id="health-range-label">期間:</span>
-    <div class="dash-tabs" role="group" aria-labelledby="health-range-label">
-      <button data-range="7d">7日</button>
-      <button data-range="30d">30日</button>
-      <button data-range="90d" class="active">90日</button>
-      <button data-range="180d">180日</button>
-      <button data-range="365d">1年</button>
-      <!-- T-125: 長期レンジ（サーバ側 range は日数の汎用パース＝フロント追加のみで成立） -->
-      <button data-range="548d">18か月</button>
-      <button data-range="730d">24か月</button>
-      <button data-range="1095d">36か月</button>
-      <button data-range="1461d">48か月</button>
-    </div>
+    <section id="page-body" class="dash-page">
+      <div class="dash-page-content" id="body-root">
+  <div class="body-head">
+    <h2 class="u-mt-0">からだ</h2>
+    <button type="button" id="body-edit" class="dash-btn-sm body-edit-btn" hidden>編集</button>
   </div>
-
-  <div class="dash-controls u-mt-sm">
-    <span class="dash-controls-label">カテゴリ:</span>
-    <div id="health-category-tabs" class="dash-tabs"></div>
+  <p id="body-updated" class="dash-note body-updated">毎朝の取り込みの値を出します。</p>
+  <div id="page-body-error"></div>
+  <p id="body-status" class="dash-sr-only" role="status" aria-live="polite"></p>
+  <div class="body-layout">
+    <div id="body-list"><p class="dash-loading">読み込み中...</p></div>
+    <div id="body-detail"></div>
   </div>
-
-  <!-- v0.4.0 / T-071 WS-5: 粒度切替 -->
-  <div class="dash-controls u-mt-sm">
-    <span class="dash-controls-label" id="health-gran-label">粒度:</span>
-    <div class="dash-tabs" role="group" aria-labelledby="health-gran-label">
-      <button data-granularity="daily" class="active">日次</button>
-      <button data-granularity="weekly">週次</button>
-      <button data-granularity="monthly">月次</button>
-    </div>
-  </div>
-
-  <div class="dash-chart-container">
-    <p class="dash-chart-title">指標選択（同カテゴリ内で複数選択可・最大 4 つ推奨）</p>
-    <div id="health-metric-picker"></div>
-  </div>
-
-  <!-- v0.4.1 / T-071 修正#3: 指標数 ≤ 2 は既存の2軸統合表示、≥ 3 は指標ごとに小チャート分割 -->
-  <div class="dash-chart-container">
-    <p class="dash-chart-title">指標推移</p>
-    <div id="health-chart-hint" class="dash-hint"></div>
-    <canvas id="chart-health" class="dash-chart-canvas"></canvas>
-    <div id="chart-health-multi" class="dash-hidden"></div>
-  </div>
-
-  <p class="dash-note">
-    バッジ: 歩数・距離など <span class="dash-badge">sum</span>、心拍・HRV・睡眠など <span class="dash-badge">avg</span>、体重 <span class="dash-badge">first</span>。
-    カテゴリ分類は指標名のキーワードマッチで自動判定する（DOC-002 v2.2.0 §3）。
-  </p>
 </div>
 
     </section>
@@ -1123,9 +1210,9 @@
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11"/><path d="M4 9l-1.5-1.5M4 9l2 2M4 9l1.5 1.5M20 15l1.5 1.5M20 15l-2-2M20 15l-1.5-1.5"/><path d="M7.5 4.5L4.5 7.5M16.5 19.5l3-3"/></svg>
       <span>Workout</span>
     </a>
-    <a href="#health" data-page="health">
+    <a href="#body" data-page="body">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-      <span>Health</span>
+      <span>からだ</span>
     </a>
     <a href="#trends" data-page="trends">
       <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
@@ -1147,6 +1234,924 @@
     // [DASH-PAGES-001] メールはログイン後に pages-shell.js が表示する。nocache は URL から読む。
     window.DASH_NOCACHE = /[?&]nocache=1(&|$)/.test(location.search);
   </script>
+
+  <!-- [APP-BODY-UI-001] 「からだ」の一覧・詳細・並び替え。設計は APP-REDESIGN-001 §5.4。
+     HaeBody.core は DOM に触らない計算だけ（_verify_body_ui.js が直接呼ぶ）。画面は HaeBody.mount が作る。
+     アイコンの線の一部は Lucide 1.96.0 から取った。moon・percent などは Feather 由来（MIT）。
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<script>
+(function(root) {
+  'use strict';
+
+  var PREF_KEY = 'dashBodyPrefs';
+  var COLS_KEY = 'dashBodyColumns';   // 前回の列の名前だけ（値は残さない）。2 回目から 1 往復で読むため
+  var LIST_RANGE = '35d';             // 30 日の幅に、まだ増えうる日の分を足す
+  var YEAR_RANGE = '1461d';
+  var DAY_MS = 86400000;
+
+  var GROUPS = [
+    { id: 'activity', label: '活動' }, { id: 'heart', label: '心臓' }, { id: 'sleep', label: '睡眠' },
+    { id: 'measure', label: 'からだの測定' }, { id: 'breath', label: '呼吸と体温' }, { id: 'other', label: 'そのほか' }
+  ];
+  // §9 の 8 の決定（歩数・睡眠・心拍・体重の順）
+  var DEFAULT_PINNED = ['steps', 'sleep', 'heart', 'weight'];
+
+  // kind: sum=1 日に積み上がる量 / sleep=睡眠の時間 / point=測った値・1 日の平均
+  // cols は列名（単位を除いた名前）の完全一致。部分一致にすると「体重」が「体重指数」を拾う
+  var ITEMS = [
+    { id: 'steps', label: '歩数', group: 'activity', icon: 'steps', kind: 'sum', unit: '歩', dec: 0, cols: ['ステップカウント', '歩数', 'Step Count', 'step_count'] },
+    { id: 'energy', label: '消費カロリー', group: 'activity', icon: 'flame', kind: 'sum', unit: 'kcal', dec: 0, cols: ['アクティブエネルギー', 'Active Energy', 'active_energy'] },
+    { id: 'exercise', label: '運動の時間', group: 'activity', icon: 'timer', kind: 'sum', unit: '分', dec: 0, cols: ['Appleエクササイズ時間', 'エクササイズ時間', '運動時間', 'Apple Exercise Time', 'Exercise Time', 'exercise_time'] },
+    { id: 'stand', label: 'スタンド', group: 'activity', icon: 'stand', kind: 'sum', unit: '時間', dec: 0, cols: ['アップルスタンドアワー', 'Apple Stand Hour', 'Stand Hours'] },
+    { id: 'standtime', label: '立っていた時間', group: 'activity', icon: 'clock', kind: 'sum', unit: '分', dec: 0, cols: ['Apple立ち時間', '立っていた時間', '立位時間', 'Apple Stand Time'] },
+    { id: 'distance', label: '歩いた・走った距離', group: 'activity', icon: 'route', kind: 'sum', unit: 'km', dec: 1, cols: ['ウォーキング + ランニング距離', 'ウォーキング+ランニング距離', '歩行+ランニング', '歩行+走行距離', '歩行距離', 'Walking + Running Distance', 'walking_running_distance'] },
+    { id: 'flights', label: '上った階数', group: 'activity', icon: 'stairs', kind: 'sum', unit: '階', dec: 0, cols: ['上った階数', '登った階数', 'フライトクライム', 'フライトクライムド', 'Flights Climbed', 'flights_climbed'] },
+    { id: 'vo2max', label: '心肺の体力（VO2Max）', group: 'activity', icon: 'gauge', kind: 'point', unit: '', dec: 1, cols: ['VO2 Max', 'VO2Max', 'VO2max', 'vo2_max'] },
+    { id: 'basal', label: '安静時の消費カロリー', group: 'activity', icon: 'zap', kind: 'sum', unit: 'kcal', dec: 0, cols: ['安静時エネルギー', 'Resting Energy', 'basal_energy', 'resting_energy'] },
+    { id: 'daylight', label: '日光を浴びた時間', group: 'activity', icon: 'sun', kind: 'sum', unit: '分', dec: 0, cols: ['日光下の時間', 'Time in Daylight'] },
+    { id: 'heart', label: '心拍（1日の平均）', group: 'heart', icon: 'heartwave', kind: 'point', unit: '拍/分', dec: 0, cols: ['心拍数 [平均]', '心拍数 [Avg]', '平均心拍数', '心拍数', 'Heart Rate [Avg]', 'Heart Rate', 'heart_rate'],
+      parts: { min: ['心拍数 [最小]', '心拍数 [Min]', 'Heart Rate [Min]'], max: ['心拍数 [最大]', '心拍数 [Max]', 'Heart Rate [Max]'] } },
+    { id: 'resting', label: '安静時心拍', group: 'heart', icon: 'heartline', kind: 'point', unit: '拍/分', dec: 0, cols: ['安静時心拍数', 'Resting Heart Rate', 'resting_heart_rate'] },
+    { id: 'hrv', label: '心拍変動', group: 'heart', icon: 'wave', kind: 'point', unit: 'ミリ秒', dec: 0, cols: ['心拍変動', 'HRV', 'Heart Rate Variability', 'heart_rate_variability'] },
+    { id: 'walkhr', label: '歩行時の心拍', group: 'heart', icon: 'heart', kind: 'point', unit: '拍/分', dec: 0, cols: ['歩行心拍数平均', 'Walking Heart Rate Average'] },
+    { id: 'sleep', label: '睡眠', group: 'sleep', icon: 'moon', kind: 'sleep', unit: '時間', dec: 1, cols: ['睡眠分析 [Total]', '睡眠分析 [合計]', '睡眠時間', '睡眠', 'sleep_asleep'],
+      parts: {
+        deep: ['睡眠分析 [深い]', '睡眠分析 [深い睡眠]', '睡眠分析 [Deep]', '深い睡眠', 'sleep_deep'],
+        core: ['睡眠分析 [コア]', '睡眠分析 [コア睡眠]', '睡眠分析 [Core]', 'コア睡眠', 'sleep_core'],
+        rem: ['睡眠分析 [REM]', '睡眠分析 [レム]', '睡眠分析 [レム睡眠]', 'REM 睡眠', 'sleep_rem'],
+        awake: ['睡眠分析 [起きている]', '睡眠分析 [Awake]'],
+        inbed: ['睡眠分析 [ベッドに入る]', '睡眠分析 [In Bed]', 'sleep_inbed'],
+        asleep: ['睡眠分析 [眠っている]', '睡眠分析 [Asleep]']
+      } },
+    { id: 'weight', label: '体重', group: 'measure', icon: 'scale', kind: 'point', unit: 'kg', dec: 1, cols: ['体重', 'Weight', 'Body Mass', 'body_mass', 'weight'] },
+    { id: 'bodyfat', label: '体脂肪率', group: 'measure', icon: 'percent', kind: 'point', unit: '%', dec: 1, cols: ['体脂肪率', 'Body Fat Percentage', 'Body Fat', 'body_fat'] },
+    { id: 'lean', label: '除脂肪体重', group: 'measure', icon: 'muscle', kind: 'point', unit: 'kg', dec: 1, cols: ['除脂肪体重', 'Lean Body Mass', 'lean_body_mass'] },
+    { id: 'bmi', label: '体重指数（BMI）', group: 'measure', icon: 'ruler', kind: 'point', unit: '', dec: 1, cols: ['体重指数', 'BMI', 'Body Mass Index'] },
+    { id: 'resp', label: '呼吸数', group: 'breath', icon: 'breath', kind: 'point', unit: '回/分', dec: 1, cols: ['呼吸数', 'Respiratory Rate', 'respiratory_rate'] },
+    { id: 'spo2', label: '血中酸素', group: 'breath', icon: 'drop', kind: 'point', unit: '%', dec: 0, cols: ['血中酸素飽和度', '酸素飽和度', 'SpO2', 'Blood Oxygen Saturation', 'oxygen_saturation'] },
+    { id: 'temp', label: '体温', group: 'breath', icon: 'thermo', kind: 'point', unit: '℃', dec: 1, cols: ['体温', 'Body Temperature'] }
+  ];
+  var STAGES = [
+    { id: 'deep', label: '深い' }, { id: 'core', label: 'コア' }, { id: 'rem', label: 'レム' }, { id: 'awake', label: '起きていた' }
+  ];
+
+  // ------------------------------------------------------------------
+  // 日付（日ごとの表は日本時間）
+  // ------------------------------------------------------------------
+  function todayJst(ms) { return new Date((ms === undefined ? Date.now() : ms) + 9 * 3600000).toISOString().slice(0, 10); }
+  function dayNo(d) { return Math.round(Date.parse(d + 'T00:00:00Z') / DAY_MS); }
+  function addDays(d, n) { return new Date((dayNo(d) + n) * DAY_MS).toISOString().slice(0, 10); }
+  function isDate(d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d + 'T00:00:00Z')); }
+  function dateLabel(d, today, withWeek) {
+    var p = d.split('-').map(Number);
+    var s = (p[0] !== Number(today.slice(0, 4)) ? p[0] + '年' : '') + p[1] + '月' + p[2] + '日';
+    return withWeek ? s + '（' + '日月火水木金土'.charAt(new Date(dayNo(d) * DAY_MS).getUTCDay()) + '）' : s;
+  }
+  function relLabel(d, today) {
+    var n = dayNo(today) - dayNo(d);
+    return n === 0 ? '今日' : (n === 1 ? 'きのう' : dateLabel(d, today));
+  }
+
+  // ------------------------------------------------------------------
+  // 値
+  // ------------------------------------------------------------------
+  /** 日付と数が正しい点だけを、日付の順で返す。壊れた値・未来の日付は捨てる（0 に直さない）。 */
+  function cleanSeries(raw, today, factor) {
+    var by = {};
+    (Array.isArray(raw) ? raw : []).forEach(function(p) {
+      if (!p || p.value === null || p.value === undefined || p.value === '' || typeof p.value === 'boolean') return;
+      var d = String(p.date).slice(0, 10), v = Number(p.value);
+      if (!isDate(d) || d > today || !isFinite(v) || v < 0) return;
+      by[d] = v * (factor || 1);
+    });
+    return Object.keys(by).sort().map(function(d) { return { date: d, value: by[d] }; });
+  }
+
+  /** その日の値が、もう変わらないとみなせるか。積み上がる量は、きのうの分も後の取り込みで増える（設計書 §3.9）。 */
+  function isSettled(kind, d, today) {
+    var n = dayNo(today) - dayNo(d);
+    return kind === 'sum' ? n >= 2 : (kind === 'sleep' ? n >= 1 : true);
+  }
+
+  /** 一覧に出す最新の点。積み上がる量は、朝の途中の値を今日の値と見せないため、今日を除く。 */
+  function latestPoint(item, series, today) {
+    for (var i = series.length - 1; i >= 0; i--) {
+      if (item.kind === 'sum' && series[i].date === today) continue;
+      return series[i];
+    }
+    return null;
+  }
+
+  /** 新しさの言葉。一覧と詳細は必ずこの 1 つを使う。 */
+  // 年の表示で取りに行く列。値を読み分けられない列は 1 列だけ取ると取り違えに気づけないので、取りに行かない
+  function yearCol(item) { return item.source === 'comp' || item.mixed || !item.col ? '' : item.col; }
+  function freshness(item, series, today) {
+    var p = latestPoint(item, series, today);
+    if (!p && item.mixed) return { state: 'none', point: null, text: '値を読み分けられません' };
+    if (!p || dayNo(today) - dayNo(p.date) > 30) return { state: 'none', point: null, text: '30日間 記録なし' };
+    var t = relLabel(p.date, today);
+    if (item.kind !== 'point' && !isSettled(item.kind, p.date, today)) return { state: 'partial', point: p, text: t + '・集計中' };
+    if (item.kind !== 'point' && dayNo(today) - dayNo(p.date) >= 2) return { state: 'waiting', point: p, text: t + '・取り込み待ち' };
+    return { state: 'ok', point: p, text: t };
+  }
+
+  function quantile(sorted, q) {
+    var pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+    return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+  }
+  /** ふだんの幅＝確定した直近 30 日の真ん中の半分。7 日分に足りなければ出さない。 */
+  function normalBand(item, series, today) {
+    var from = addDays(today, item.kind === 'sum' ? -31 : -30);
+    var v = series.filter(function(p) { return p.date >= from && p.date < today && isSettled(item.kind, p.date, today); })
+      .map(function(p) { return p.value; }).sort(function(a, b) { return a - b; });
+    return v.length < 7 ? null : { lo: quantile(v, 0.25), hi: quantile(v, 0.75), n: v.length };
+  }
+  function compareWord(item, value, band) {
+    if (!band) return '';
+    if (value >= band.lo && value <= band.hi) return 'ふだんどおり';
+    var up = value > band.hi;
+    if (item.kind === 'sleep') return up ? 'ふだんより長い' : 'ふだんより短い';
+    if (item.kind === 'sum') return up ? 'ふだんより多い' : 'ふだんより少ない';
+    return up ? 'ふだんより高い' : 'ふだんより低い';
+  }
+
+  function num(v, dec) { return v.toLocaleString('ja-JP', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+  function hm(hours) {
+    var m = Math.round(hours * 60);
+    return m < 60 ? m + '分' : Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : '');
+  }
+  /** @return {{num:string, unit:string}} */
+  function valueParts(item, v) {
+    if (item.kind === 'sleep') return { num: hm(v), unit: '' };
+    return { num: num(v, item.dec), unit: item.unit };
+  }
+  function valueText(item, v) { var p = valueParts(item, v); return p.num + (p.unit ? (p.unit === '%' ? '' : ' ') + p.unit : ''); }
+  function rangeText(item, lo, hi) {
+    if (item.kind === 'sleep') return hm(lo) + '〜' + hm(hi);
+    return num(lo, item.dec) + '〜' + valueText(item, hi);
+  }
+
+  // ------------------------------------------------------------------
+  // 期間
+  // ------------------------------------------------------------------
+  /** 直近 n 日の枠。記録の無い日も枠を残す（value は null）。 */
+  function daySlots(item, series, today, n) {
+    var by = {}, out = [];
+    series.forEach(function(p) { by[p.date] = p.value; });
+    for (var i = n - 1; i >= 0; i--) {
+      var d = addDays(today, -i), has = Object.prototype.hasOwnProperty.call(by, d);
+      out.push({ key: d, value: has ? by[d] : null, partial: has && !isSettled(item.kind, d, today) });
+    }
+    return out;
+  }
+  /** 月ごとの平均。確定した日だけで計算し、記録のある日数を添える。今月は途中とする。 */
+  function monthSlots(item, series, today, n) {
+    var by = {}, out = [], y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
+    series.forEach(function(p) {
+      if (!isSettled(item.kind, p.date, today)) return;
+      var k = p.date.slice(0, 7);
+      (by[k] = by[k] || []).push(p.value);
+    });
+    for (var i = n - 1; i >= 0; i--) {
+      var t = y * 12 + (m - 1) - i;
+      var k = Math.floor(t / 12) + '-' + ('0' + (t % 12 + 1)).slice(-2), a = by[k];
+      out.push({ key: k, value: a ? a.reduce(function(x, z) { return x + z; }, 0) / a.length : null, days: a ? a.length : 0, partial: !!a && i === 0 });
+    }
+    return out;
+  }
+  /** 期間の平均・最小・最大。途中の枠は入れない。 */
+  function stats(slots) {
+    var v = slots.filter(function(s) { return s.value !== null && !s.partial; }).map(function(s) { return s.value; });
+    if (!v.length) return null;
+    return { avg: v.reduce(function(a, b) { return a + b; }, 0) / v.length, min: Math.min.apply(null, v), max: Math.max.apply(null, v), n: v.length };
+  }
+
+  // ------------------------------------------------------------------
+  // 項目の組み立て
+  // ------------------------------------------------------------------
+  /**
+   * サーバの応答から項目の一覧を作る。知らない列も「そのほか」に残す（画面から消えた項目を作らない）。
+   * @param {Object} health api_getHealthSeries の応答
+   * @param {Object|null} comp api_getBodyCompositionSeries の応答
+   */
+  function buildItems(health, comp, today) {
+    var meta = {}, raw = {}, used = {};
+    var catalog = (health && health.catalog) || {};
+    Object.keys(catalog).forEach(function(c) { (catalog[c] || []).forEach(function(m) { if (m && m.name) meta[m.name] = m; }); });
+    ((health && health.metrics) || []).forEach(function(m) { if (m && m.name) raw[m.name] = m.series; });
+    // 前の版のサーバは、列名の一部が合う別の列の値を返すことがある（「体重」に「体重指数」）。
+    // 名前を含む別の列と中身が全く同じなら、誤った値を出さずに外す。
+    var bad = {};
+    Object.keys(raw).forEach(function(c) {
+      var mine = JSON.stringify(raw[c] || []);
+      if (mine !== '[]' && Object.keys(raw).some(function(o) { return o !== c && o.indexOf(c) >= 0 && JSON.stringify(raw[o] || []) === mine; })) bad[c] = true;
+    });
+    Object.keys(bad).forEach(function(c) { raw[c] = []; });
+    function factorOf(col) { return /^kj$/i.test(String((meta[col] || {}).unit || '')) ? 0.239006 : (/^min$/i.test(String((meta[col] || {}).unit || '')) ? 'min' : 1); }
+    function pick(cols, kind) {
+      var best = null;
+      cols.forEach(function(c) {
+        if (!meta[c]) return;
+        used[c] = true;
+        var f = factorOf(c);
+        // 睡眠の単位は時間。分で届いたときだけ直す。ほかの項目の「分」はそのまま使う
+        var s = cleanSeries(raw[c], today, f === 'min' ? (kind === 'sleep' ? 1 / 60 : 1) : f);
+        if (!best || s.length > best.series.length) best = { col: c, series: s };
+      });
+      return best;
+    }
+    var out = ITEMS.map(function(def) {
+      var hit = pick(def.cols, def.kind), parts = {};
+      Object.keys(def.parts || {}).forEach(function(k) { var p = pick(def.parts[k], def.kind); if (p) parts[k] = p.series; });
+      return Object.assign({}, def, { col: hit ? hit.col : null, series: hit ? hit.series : [], mixed: !!hit && !hit.series.length && !!bad[hit.col], parts: parts, source: 'daily' });
+    });
+    ((comp && comp.metrics) || []).forEach(function(m) {
+      if (!m || !m.id) return;
+      out.push({ id: 'comp_' + m.id, label: String(m.label || m.id), group: 'measure', icon: compIcon(String(m.label || '')), kind: 'point', unit: m.unit === 'Lv' ? '' : String(m.unit || ''),
+        dec: m.dec === 0 ? 0 : 1, col: null, series: cleanSeries(m.series, today), parts: {}, source: 'comp' });
+    });
+    Object.keys(meta).sort().forEach(function(c) {
+      if (used[c]) return;
+      var u = String(meta[c].unit || ''), kj = /^kj$/i.test(u);
+      out.push({ id: 'col_' + c, label: c, group: 'other', icon: 'dots', kind: meta[c].agg_type === 'sum' ? 'sum' : 'point', unit: kj ? 'kcal' : ({ count: '', 'count/min': '回/分', min: '分', hr: '時間', degC: '℃' }[u] !== undefined ? { count: '', 'count/min': '回/分', min: '分', hr: '時間', degC: '℃' }[u] : u),
+        dec: 1, col: c, series: cleanSeries(raw[c], today, kj ? 0.239006 : 1), parts: {}, source: 'daily' });
+    });
+    return out;
+  }
+  function compIcon(label) {
+    var hit = [[/年齢/, 'clock'], [/代謝/, 'flame'], [/水分/, 'drop'], [/脂肪/, 'percent'], [/筋/, 'muscle'], [/骨/, 'ruler']].filter(function(x) { return x[0].test(label); })[0];
+    return hit ? hit[1] : 'person';
+  }
+  function columnNames(health) {
+    var out = [], catalog = (health && health.catalog) || {};
+    Object.keys(catalog).forEach(function(c) { (catalog[c] || []).forEach(function(m) { if (m && m.name) out.push(m.name); }); });
+    return out.sort();
+  }
+
+  // ------------------------------------------------------------------
+  // 並びと表示の選択
+  // ------------------------------------------------------------------
+  function defaultPrefs() { return { v: 1, pinned: DEFAULT_PINNED.slice(), order: [], hidden: [] }; }
+  /** 壊れた保存内容は初期の並びへ戻す。1 つの項目は 1 か所だけに置く。 */
+  function parsePrefs(text) {
+    var o;
+    try { o = JSON.parse(text); } catch (e) { return defaultPrefs(); }
+    if (!o || o.v !== 1 || !Array.isArray(o.pinned) || !Array.isArray(o.order) || !Array.isArray(o.hidden)) return defaultPrefs();
+    function ids(a, not) {
+      var seen = {};
+      return a.filter(function(x) { if (typeof x !== 'string' || !x || seen['$' + x] || (not && not.indexOf(x) >= 0)) return false; seen['$' + x] = 1; return true; }).slice(0, 300);
+    }
+    var pinned = ids(o.pinned);
+    return { v: 1, pinned: pinned, order: ids(o.order), hidden: ids(o.hidden, pinned) };
+  }
+  /** 項目を区画に分ける。覚えの無い項目は、分類の中の初期の位置（末尾）に出す。 */
+  function arrange(items, prefs) {
+    var byId = {}, base = {};
+    items.forEach(function(it, i) { byId['$' + it.id] = it; base['$' + it.id] = i; });
+    function rank(it) { var i = prefs.order.indexOf(it.id); return i >= 0 ? i : 1000 + base['$' + it.id]; }
+    var pinned = prefs.pinned.map(function(id) { return byId['$' + id]; }).filter(Boolean);
+    var rest = items.filter(function(it) { return prefs.pinned.indexOf(it.id) < 0 && prefs.hidden.indexOf(it.id) < 0; });
+    return {
+      pinned: pinned,
+      groups: GROUPS.map(function(g) {
+        return { id: g.id, label: g.label, items: rest.filter(function(it) { return it.group === g.id; }).sort(function(a, b) { return rank(a) - rank(b); }) };
+      }).filter(function(g) { return g.items.length > 0; }),
+      hidden: prefs.hidden.map(function(id) { return byId['$' + id]; }).filter(Boolean)
+    };
+  }
+  function without(a, id) { return a.filter(function(x) { return x !== id; }); }
+  /** place: 'pinned' | 'list' | 'hidden' */
+  function placeItem(prefs, id, place) {
+    var p = { v: 1, pinned: without(prefs.pinned, id), order: prefs.order.slice(), hidden: without(prefs.hidden, id) };
+    if (place === 'pinned') p.pinned.push(id);
+    if (place === 'hidden') p.hidden.push(id);
+    return p;
+  }
+  /** 区画の中で 1 つ動かす。端では何も変えない。 */
+  function moveItem(items, prefs, id, dir) {
+    var a = arrange(items, prefs), p = { v: 1, pinned: prefs.pinned.slice(), order: prefs.order.slice(), hidden: prefs.hidden.slice() };
+    var inPinned = prefs.pinned.indexOf(id) >= 0;
+    var list = inPinned ? a.pinned : (a.groups.filter(function(g) { return g.items.some(function(it) { return it.id === id; }); })[0] || { items: [] }).items;
+    var ids = list.map(function(it) { return it.id; }), i = ids.indexOf(id), j = i + dir;
+    if (i < 0 || j < 0 || j >= ids.length) return p;
+    ids[i] = ids[j]; ids[j] = id;
+    // いま届いていない項目の覚え（列が一時的に無いなど）は捨てない
+    if (inPinned) p.pinned = ids.concat(prefs.pinned.filter(function(x) { return ids.indexOf(x) < 0; }));
+    else p.order = prefs.order.filter(function(x) { return ids.indexOf(x) < 0; }).concat(ids);
+    return p;
+  }
+
+  /** '#body/steps' → 'steps'。'#body' は ''。 */
+  function detailIdFromHash(hash) {
+    var m = /^#(?:body|health)\/(.+)$/.exec(String(hash || ''));
+    if (!m) return '';
+    try { return decodeURIComponent(m[1]); } catch (e) { return ''; }
+  }
+
+  var core = {
+    GROUPS: GROUPS, ITEMS: ITEMS, DEFAULT_PINNED: DEFAULT_PINNED, STAGES: STAGES,
+    todayJst: todayJst, addDays: addDays, cleanSeries: cleanSeries, isSettled: isSettled, latestPoint: latestPoint, freshness: freshness, yearCol: yearCol,
+    normalBand: normalBand, compareWord: compareWord, valueText: valueText, daySlots: daySlots, monthSlots: monthSlots, stats: stats,
+    buildItems: buildItems, columnNames: columnNames, defaultPrefs: defaultPrefs, parsePrefs: parsePrefs, arrange: arrange,
+    placeItem: placeItem, moveItem: moveItem, detailIdFromHash: detailIdFromHash
+  };
+
+  // ==================================================================
+  // 画面
+  // ==================================================================
+  var ICONS = {
+    steps: ['M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0', 'M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0', 'M16 17h4', 'M4 13h4'],
+    moon: ['M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'],
+    heartwave: ['M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5', 'M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27'],
+    heart: ['M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'],
+    heartline: ['M12 18l-6.5-6.4a4 4 0 0 1 6.5-4.6 4 4 0 0 1 6.5 4.6L12 18', 'M5 22h14'],
+    wave: ['M2 12c1.7-6 3.3-6 5 0s3.3 6 5 0 3.3-6 5 0 3.3 6 5 0'],
+    scale: ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2', 'M7 10a7 7 0 0 1 10 0l-2.5 3h-5z', 'M12 10l1-2'],
+    flame: ['M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4'],
+    timer: ['M10 2h4', 'M12 14l3-3', 'M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0'],
+    stand: ['M5 21v-7h8v7', 'M5 14V7', 'M18 14V4', 'M15 7l3-3 3 3'],
+    person: ['M12 8v6', 'm16 21-.59-1.27A32.6 32.6 0 0 0 12 14a32.6 32.6 0 0 0-3.41 5.73L8 21', 'M5 6s3.5 2 7 2 7-2 7-2', 'M13 4a1 1 0 1 1-2 0 1 1 0 0 1 2 0'],
+    route: ['M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15', 'M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0', 'M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0'],
+    stairs: ['M3 20h5v-5h5v-5h5V5h3'],
+    gauge: ['m12 14 4-4', 'M3.34 19a10 10 0 1 1 17.32 0'],
+    zap: ['M13 2L4 14h7l-1 8 9-12h-7z'],
+    sun: ['M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0', 'M12 2v2', 'M12 20v2', 'm4.93 4.93 1.41 1.41', 'm17.66 17.66 1.41 1.41', 'M2 12h2', 'M20 12h2', 'm6.34 17.66-1.41 1.41', 'm19.07 4.93-1.41 1.41'],
+    percent: ['M19 5L5 19', 'M9 6.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0', 'M20 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0'],
+    ruler: ['M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z', 'm14.5 12.5 2-2', 'm11.5 9.5 2-2', 'm8.5 6.5 2-2', 'm17.5 15.5 2-2'],
+    breath: ['M12 3v9', 'M12 12l-3 3', 'M12 12l3 3', 'M9 8c-4 1-6 6-6 11 0 2 6 2 6-1z', 'M15 8c4 1 6 6 6 11 0 2-6 2-6-1z'],
+    drop: ['M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7'],
+    thermo: ['M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0'],
+    clock: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0', 'M12 7v5l3 2'],
+    muscle: ['M12.409 13.017A5 5 0 0 1 22 15c0 3.866-4 7-9 7-4.077 0-8.153-.82-10.371-2.462-.426-.316-.631-.832-.62-1.362C2.118 12.723 2.627 2 10 2a3 3 0 0 1 3 3 2 2 0 0 1-2 2c-1.105 0-1.64-.444-2-1', 'M15 14a5 5 0 0 0-7.584 2', 'M9.964 6.825C8.019 7.977 9.5 13 8 15'],
+    dots: ['M4 6h16', 'M4 12h10', 'M4 18h13'],
+    back: ['m15 18-6-6 6-6'], next: ['m9 18 6-6-6-6'], up: ['m5 12 7-7 7 7', 'M12 19V5'], down: ['M12 5v14', 'm19 12-7 7-7-7'],
+    edit: ['M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z', 'm15 5 4 4']
+  };
+  var SVGNS = 'http://www.w3.org/2000/svg';
+
+  function mount(deps) {
+    var doc = root.document, loadNo = 0;
+    var st = { items: null, prefs: null, today: todayJst(), loading: false, compError: '', edit: false, undo: null, detail: '', period: 'week', day: null, years: 1, year: {}, yearBusy: '', yearError: {}, pickedKey: null, scroll: 0, generatedAt: '' };
+
+    function el(tag, cls, text) {
+      var e = doc.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined && text !== null) e.textContent = text;
+      return e;
+    }
+    function svg(tag, attrs) {
+      var e = doc.createElementNS(SVGNS, tag);
+      Object.keys(attrs || {}).forEach(function(k) { e.setAttribute(k, attrs[k]); });
+      return e;
+    }
+    function icon(name, cls) {
+      var s = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', 'class': cls || 'body-icon' });
+      (ICONS[name] || ICONS.dots).forEach(function(d) { s.appendChild(svg('path', { d: d })); });
+      return s;
+    }
+    function button(cls, label, onClick, iconName, hideLabel) {
+      var b = el('button', cls);
+      b.type = 'button';
+      if (iconName) b.appendChild(icon(iconName));
+      if (hideLabel) b.setAttribute('aria-label', label); else b.appendChild(el('span', '', label));
+      b.addEventListener('click', onClick);
+      return b;
+    }
+    /** 名前を語の切れ目でだけ折る（「消費カ／ロリー」のように割らない）。 */
+    function nameEl(text, cls) {
+      var e = el('span', cls || 'body-row-name');
+      text.replace(/([のをた](?!・)|・)(?=.)|(.)(?=（)/g, '$1$2\u200b').split('\u200b').forEach(function(t, i) {
+        if (i) e.appendChild(el('wbr'));
+        e.appendChild(doc.createTextNode(t));
+      });
+      return e;
+    }
+    /** 値を入れる。数字は大きく、単位は小さく（睡眠の「時間」「分」も単位として扱う）。 */
+    function putValue(e, it, v) {
+      var p = valueParts(it, v), m, re = /([\d,.]+)([^\d,.]*)/g;
+      if (p.unit) { e.appendChild(el('span', 'body-num', p.num)); e.appendChild(el('span', 'body-unit', p.unit)); return e; }
+      while ((m = re.exec(p.num))) { e.appendChild(el('span', 'body-num', m[1])); if (m[2]) e.appendChild(el('span', 'body-unit', m[2])); }
+      return e;
+    }
+    function box(id) { return doc.getElementById(id); }
+    function clear(e) { while (e && e.firstChild) e.removeChild(e.firstChild); return e; }
+    function store(key, val) {
+      try { if (val === undefined) return root.localStorage.getItem(key); root.localStorage.setItem(key, val); return true; } catch (e) { return val === undefined ? null : false; }
+    }
+    function isWide() { return !!(root.matchMedia && root.matchMedia('(min-width: 1024px)').matches); }
+    function say(t) { var s = box('body-status'); if (s) s.textContent = t; }
+    function itemById(id) { return (st.items || []).filter(function(it) { return it.id === id; })[0] || null; }
+
+    // ---- 取得 ----
+    function load() {
+      if (!st.prefs) st.prefs = parsePrefs(store(PREF_KEY));
+      st.today = todayJst();
+      st.year = {}; st.yearError = {}; st.yearBusy = '';
+      st.loading = true;
+      var names = [];
+      try { names = (JSON.parse(store(COLS_KEY) || '[]') || []).filter(function(x) { return typeof x === 'string'; }); } catch (e) { names = []; }
+      var health = null, comp = null, retried = false, seq = ++loadNo;
+      function draw() {
+        if (!health || seq !== loadNo) return;   // 新しい読み込みが始まった後の古い応答は使わない
+        st.loading = false;
+        st.items = buildItems(health, comp, st.today);
+        st.generatedAt = health.generated_at || '';
+        render();
+      }
+      function fail(err) { if (seq !== loadNo) return; st.loading = false; if (!st.items) clear(box('body-list')); deps.setError('page-body-error', err); }
+      function got(d) {
+        if (seq !== loadNo) return;
+        var all = columnNames(d), have = {};
+        (d.metrics || []).forEach(function(m) { have['$' + m.name] = 1; });
+        // 初めて開いたときと、列が増えたときだけ、全部の列を指定して読み直す
+        if (!retried && all.some(function(n) { return !have['$' + n]; })) {
+          retried = true;
+          deps.callApi('api_getHealthSeries', { range: LIST_RANGE, metrics: all, granularity: 'daily' }, got, fail);
+          return;
+        }
+        store(COLS_KEY, JSON.stringify(all));
+        health = d;
+        draw();
+      }
+      deps.callApi('api_getHealthSeries', { range: LIST_RANGE, metrics: names, granularity: 'daily' }, got, fail);
+      deps.callApi('api_getBodyCompositionSeries', {}, function(d) { comp = d; st.compError = ''; draw(); },
+        function() { st.compError = '体組成計の値を読み込めませんでした。再読み込みのボタンで、もう一度読みます。'; draw(); });
+      render();
+    }
+    function loadYear(it) {
+      if (!yearCol(it) || st.year[it.id] || st.yearBusy === it.id || st.yearError[it.id]) return;
+      st.yearBusy = it.id;
+      deps.callApi('api_getHealthSeries', { range: YEAR_RANGE, metrics: [yearCol(it)], granularity: 'daily' }, function(d) {
+        if (st.yearBusy === it.id) st.yearBusy = '';
+        var one = buildItems(d, null, st.today).filter(function(x) { return x.id === it.id; })[0];
+        st.year[it.id] = one ? one.series : [];
+        if (st.detail === it.id && st.period === 'year') renderDetail();
+      }, function(err) {
+        if (st.yearBusy === it.id) st.yearBusy = '';
+        st.yearError[it.id] = String(err || '取得エラー');
+        if (st.detail === it.id && st.period === 'year') renderDetail();
+      });
+    }
+
+    // ---- 一覧 ----
+    function spark(it) {
+      var W = 76, H = 30, s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true', 'class': 'body-spark' });
+      // 途中の日を入れると右端だけ低く見えるので、積み上がる量と睡眠は確定した 7 日を描く
+      var end = it.kind === 'sum' ? addDays(st.today, -2) : (it.kind === 'sleep' ? addDays(st.today, -1) : st.today);
+      var slots = daySlots(it, it.series, end, 7), v = slots.filter(function(p) { return p.value !== null; }).map(function(p) { return p.value; });
+      if (!v.length) return s;
+      var hi = Math.max.apply(null, v), lo = it.kind === 'point' ? Math.min.apply(null, v) : 0, step = W / 7;
+      var prev = null;
+      slots.forEach(function(p, i) {
+        if (p.value === null) { prev = null; return; }
+        var x = step * i + step / 2, r = hi > lo ? (p.value - lo) / (hi - lo) : (it.kind === 'point' ? 0.5 : 0), y = H - 4 - r * (H - 8);
+        if (it.kind === 'point') {
+          if (prev) s.appendChild(svg('line', { x1: prev.x, y1: prev.y, x2: x, y2: y, 'class': 'body-line' }));
+          s.appendChild(svg('circle', { cx: x, cy: y, r: 2.2, 'class': 'body-dot' }));
+        } else s.appendChild(svg('rect', { x: x - 3, y: Math.min(y, H - 3), width: 6, height: Math.max(1, H - 2 - y), rx: 1.5, 'class': 'body-bar' }));
+        prev = { x: x, y: y };
+      });
+      return s;
+    }
+    function row(it) {
+      var f = freshness(it, it.series, st.today), a = el('a', 'body-row' + (st.detail === it.id ? ' is-open' : ''));
+      a.href = '#body/' + encodeURIComponent(it.id);
+      a.setAttribute('data-item', it.id);
+      if (st.detail === it.id) a.setAttribute('aria-current', 'true');
+      a.appendChild(icon(it.icon));
+      var mid = el('span', 'body-row-main');
+      mid.appendChild(nameEl(it.label));
+      mid.appendChild(nameEl(f.text, 'body-row-fresh is-' + f.state));
+      a.appendChild(mid);
+      a.appendChild(spark(it));
+      var val = el('span', 'body-row-value');
+      if (f.point) {
+        putValue(val, it, f.point.value);
+      } else val.appendChild(el('span', 'body-num is-none', '—'));
+      a.appendChild(val);
+      return a;
+    }
+    function section(title, items) {
+      var s = el('section', 'body-sec');
+      s.appendChild(el('h3', 'body-sec-title', title));
+      var l = el('div', 'body-rows');
+      items.forEach(function(it) { l.appendChild(row(it)); });
+      s.appendChild(l);
+      return s;
+    }
+    function renderList() {
+      var b = clear(box('body-list'));
+      if (!b) return;
+      if (!st.items) { b.appendChild(el('p', 'dash-loading', '読み込み中...')); return; }
+      if (st.edit) { renderEdit(b); return; }
+      var a = arrange(st.items, st.prefs), none = [];
+      if (a.pinned.length) b.appendChild(section('よく見る', a.pinned));
+      a.groups.forEach(function(g) {
+        var has = g.items.filter(function(it) { var ok = freshness(it, it.series, st.today).state !== 'none'; if (!ok) none.push(it); return ok; });
+        if (has.length) b.appendChild(section(g.label, has));
+      });
+      if (none.length) {
+        var d = el('details', 'body-none');
+        d.appendChild(el('summary', '', '30日間 記録のない項目（' + none.length + '）'));
+        var l = el('div', 'body-rows');
+        none.forEach(function(it) { l.appendChild(row(it)); });
+        d.appendChild(l);
+        b.appendChild(d);
+      }
+      if (a.hidden.length) b.appendChild(el('p', 'dash-note', '隠している項目が ' + a.hidden.length + ' 件あります。「編集」で戻せます。'));
+      if (st.compError) b.appendChild(el('p', 'dash-note', st.compError));
+    }
+
+    // ---- 編集 ----
+    function commit(next, focusSel) {
+      st.prefs = next;
+      var ok = store(PREF_KEY, JSON.stringify(next));
+      renderList();
+      if (ok === false) say('この端末に保存できませんでした。画面を閉じると元の並びに戻ります。');
+      var f = focusSel && box('body-list').querySelector(focusSel);
+      if (f && f.disabled) f = f.parentNode.querySelector('button:not(:disabled), select');
+      if (f) f.focus();
+    }
+    function editRow(it, place, i, n) {
+      var r = el('div', 'body-edit-row');
+      r.setAttribute('data-item', it.id);
+      r.appendChild(icon(it.icon));
+      r.appendChild(nameEl(it.label));
+      var c = el('span', 'body-edit-ctl');
+      if (place !== 'hidden') {
+        [['up', -1, '上へ'], ['down', 1, '下へ']].forEach(function(d) {
+          var btn = button('body-btn-icon', it.label + 'を' + d[2], function() {
+            st.undo = null;
+            commit(moveItem(st.items, st.prefs, it.id, d[1]), '[data-key="' + d[0] + ':' + cssId(it.id) + '"]');
+            say(it.label + 'を' + d[2] + '動かしました');
+          }, d[0], true);
+          btn.setAttribute('data-key', d[0] + ':' + it.id);
+          btn.disabled = d[1] < 0 ? i === 0 : i === n - 1;
+          c.appendChild(btn);
+        });
+      }
+      var s = el('select', 'body-place');
+      s.setAttribute('aria-label', it.label + 'の置き場所');
+      s.setAttribute('data-key', 'place:' + it.id);
+      [['pinned', 'よく見る'], ['list', '一覧'], ['hidden', '隠す']].forEach(function(o) {
+        var op = el('option', '', o[1]); op.value = o[0]; op.selected = o[0] === place; s.appendChild(op);
+      });
+      s.addEventListener('change', function() {
+        st.undo = null;
+        var label = s.options[s.selectedIndex].textContent;
+        commit(placeItem(st.prefs, it.id, s.value), '[data-key="place:' + cssId(it.id) + '"]');
+        say(it.label + 'を「' + label + '」にしました');
+      });
+      c.appendChild(s);
+      r.appendChild(c);
+      return r;
+    }
+    function cssId(id) { return id.replace(/["\\]/g, '\\$&'); }
+    function renderEdit(b) {
+      var a = arrange(st.items, st.prefs);
+      b.appendChild(el('p', 'dash-note', '変えた並びは、この端末だけに保存します。隠しても、記録とスコアの計算からは外れません。'));
+      function sec(title, items, place, empty) {
+        var s = el('section', 'body-sec');
+        s.appendChild(el('h3', 'body-sec-title', title));
+        var l = el('div', 'body-rows');
+        items.forEach(function(it, i) { l.appendChild(editRow(it, place, i, items.length)); });
+        if (!items.length) l.appendChild(el('p', 'body-empty', empty));
+        s.appendChild(l);
+        b.appendChild(s);
+      }
+      sec('よく見る', a.pinned, 'pinned', 'まだありません。下の項目の置き場所を「よく見る」にすると、ここに出ます。');
+      a.groups.forEach(function(g) { sec(g.label, g.items, 'list', ''); });
+      sec('隠した項目', a.hidden, 'hidden', 'ありません。');
+      var foot = el('div', 'body-edit-foot');
+      foot.appendChild(button('dash-btn-sm', '初期の並びへ戻す', function() {
+        st.undo = st.prefs;
+        commit(defaultPrefs(), '[data-key="undo"]');
+        say('初期の並びへ戻しました');
+      }));
+      if (st.undo) {
+        var u = button('dash-btn-sm', '元に戻す', function() { var p = st.undo; st.undo = null; commit(p, '.body-edit-foot button'); say('元の並びに戻しました'); });
+        u.setAttribute('data-key', 'undo');
+        foot.appendChild(u);
+      }
+      b.appendChild(foot);
+    }
+
+    // ---- 詳細 ----
+    function periodSlots(it) {
+      if (st.period === 'week') return daySlots(it, it.series, st.today, 7);
+      if (st.period === 'month') return daySlots(it, it.series, st.today, 30);
+      return monthSlots(it, it.source === 'comp' ? it.series : (st.year[it.id] || []), st.today, 12 * st.years);
+    }
+    function slotLabel(k) {
+      if (k.length === 7) return Number(k.slice(0, 4)) + '年' + Number(k.slice(5)) + '月';
+      return dateLabel(k, st.today, true);
+    }
+    function readout(it, s) {
+      if (!s) return '棒や点を押すと、' + (st.period === 'year' ? 'その月' : 'その日') + 'の値が出ます。';
+      if (s.value === null) return slotLabel(s.key) + ' 記録なし';
+      var month = s.key.length === 7;
+      return slotLabel(s.key) + ' ' + (month ? '1日平均 ' : '') + valueText(it, s.value) + (s.partial ? '（途中）' : '');
+    }
+    function chart(it, slots, band, width) {
+      var W = Math.max(280, width), H = 230, L = 8, R = 70, T = 18, B = 30, bars = it.kind !== 'point';
+      var v = slots.filter(function(s) { return s.value !== null; }).map(function(s) { return s.value; });
+      var hi = Math.max.apply(null, v.concat(band ? [band.hi] : [])), lo = bars ? 0 : Math.min.apply(null, v.concat(band ? [band.lo] : []));
+      if (!bars) { var pad = (hi - lo) * 0.15 || Math.max(Math.abs(hi) * 0.02, 0.5); hi += pad; lo = Math.max(0, lo - pad); }
+      if (hi <= lo) hi = lo + 1;
+      function y(x) { return T + (1 - (x - lo) / (hi - lo)) * (H - T - B); }
+      var step = (W - L - R) / slots.length, maxGap = slots[0].key.length === 7 ? 2 : 7;
+      st.gapDrawn = false;
+      var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, 'class': 'body-chart', role: 'img', 'aria-label': it.label + 'の推移。数値は下の「数値の一覧」にあります。' });
+      var defs = svg('defs'), pat = svg('pattern', { id: 'body-hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
+      pat.appendChild(svg('rect', { width: 2.6, height: 6, 'class': 'body-hatch' }));
+      defs.appendChild(pat); s.appendChild(defs);
+      function text(x, yy, t, anchor) { var e = svg('text', { x: x, y: yy, 'text-anchor': anchor || 'start', 'class': 'body-axis' }); e.textContent = t; s.appendChild(e); }
+      function short(x) { return it.kind === 'sleep' ? num(x, 1) + '時間' : num(x, it.dec); }
+      if (band) {
+        var y1 = y(band.hi), y2 = y(band.lo);
+        s.appendChild(svg('rect', { x: L, y: y1, width: W - L - R, height: Math.max(2, y2 - y1), 'class': 'body-band' }));
+        // 帯が細いと上下の字が重なるので、間を 16px 以上あける
+        var gap = Math.max(0, 16 - (y2 - y1)) / 2;
+        text(W - R + 6, y1 + 5 - gap, short(band.hi)); text(W - R + 6, y2 + 5 + gap, short(band.lo));
+      } else { text(W - R + 6, y(Math.max.apply(null, v)) + 5, short(Math.max.apply(null, v))); }
+      s.appendChild(svg('line', { x1: L, x2: W - R, y1: H - B, y2: H - B, 'class': 'body-base' }));
+      var prev = null;
+      slots.forEach(function(p, i) {
+        var x = L + step * i + step / 2;
+        if (st.pickedKey === p.key) text(x, T - 5, '▼', 'middle');   // 選んだ所は色だけでなく印でも示す
+        if (p.value === null) return;
+        else if (bars) {
+          var w = Math.min(28, Math.max(3, step * 0.66)), yy = Math.min(y(p.value), H - B - 1);
+          var bar = svg('rect', { x: x - w / 2, y: yy, width: w, height: H - B - yy, rx: Math.min(3, w / 3), 'class': 'body-bar' + (p.partial ? ' is-partial' : '') + (st.pickedKey === p.key ? ' is-picked' : '') });
+          if (p.partial) bar.setAttribute('fill', 'url(#body-hatch)');   // 斜線。CSS の塗りは is-partial を除いて当てる
+          s.appendChild(bar);
+        } else {
+          // 記録の無い所をまたぐ線は破線（日は 7 つ、月は 2 つまで。それより空いたら、つながない）
+          var gap = prev ? i - prev.i : 0;
+          if (gap > 1 && gap <= maxGap) st.gapDrawn = true;
+          if (prev && gap <= maxGap) s.appendChild(svg('line', { x1: prev.x, y1: prev.y, x2: x, y2: y(p.value), 'class': 'body-line' + (gap > 1 ? ' is-gap' : '') }));
+          prev = { x: x, y: y(p.value), i: i };
+        }
+      });
+      if (!bars) slots.forEach(function(p, i) {
+        if (p.value === null) return;
+        s.appendChild(svg('circle', { cx: L + step * i + step / 2, cy: y(p.value), r: st.pickedKey === p.key ? 6 : (slots.length > 30 ? 2.5 : 3.5), 'class': 'body-dot' + (p.partial ? ' is-partial' : '') }));
+      });
+      function edge(k) { return k.length === 7 ? Number(k.slice(0, 4)) + '年' + Number(k.slice(5)) + '月' : Number(k.slice(5, 7)) + '月' + Number(k.slice(8)) + '日'; }
+      text(L, H - 8, edge(slots[0].key)); text(W - R, H - 8, edge(slots[slots.length - 1].key), 'end');
+      s.addEventListener('click', function(ev) {
+        var r = s.getBoundingClientRect(), i = Math.floor(((ev.clientX - r.left) * (W / r.width) - L) / step);
+        if (i < 0 || i >= slots.length) return;
+        st.pickedKey = slots[i].key;
+        renderDetail();
+      });
+      return s;
+    }
+    function stageBar(it, d) {
+      var parts = STAGES.map(function(g) {
+        var p = (it.parts[g.id] || []).filter(function(x) { return x.date === d; })[0];
+        return p ? { id: g.id, label: g.label, value: p.value } : null;
+      }).filter(function(p) { return p && p.value > 0; });
+      if (!parts.length) return el('p', 'dash-note', 'この日の睡眠の段階は記録がありません。');
+      var wrap = el('div', 'body-stages'), bar = el('div', 'body-stagebar'), sum = parts.reduce(function(a, p) { return a + p.value; }, 0), dl = el('ul', 'body-stagelist');
+      bar.setAttribute('aria-hidden', 'true');
+      parts.forEach(function(p) {
+        var seg = el('span', 'is-' + p.id); seg.style.width = (p.value / sum * 100) + '%'; bar.appendChild(seg);
+        var li = el('li'); li.appendChild(el('span', 'body-swatch is-' + p.id)); li.appendChild(el('span', '', p.label)); li.appendChild(el('strong', '', hm(p.value))); dl.appendChild(li);
+      });
+      wrap.appendChild(bar); wrap.appendChild(dl);
+      return wrap;
+    }
+    function dayView(it, b) {
+      var max = it.kind === 'sum' ? addDays(st.today, -1) : st.today, min = addDays(st.today, -34);
+      var last = latestPoint(it, it.series, st.today);
+      var d = st.day || (last && last.date >= min ? last.date : max);
+      if (d > max) d = max;
+      var nav = el('div', 'body-daynav');
+      function go(n) { st.day = addDays(d, n); renderDetail(n < 0 ? '.is-prev' : '.is-next'); }
+      var p = button('body-btn-icon is-prev', '前の日', function() { go(-1); }, 'back', true), n = button('body-btn-icon is-next', '次の日', function() { go(1); }, 'next', true);
+      p.disabled = d <= min; n.disabled = d >= max;
+      nav.appendChild(p); nav.appendChild(el('strong', '', dateLabel(d, st.today, true))); nav.appendChild(n);
+      b.appendChild(nav);
+      var pt = it.series.filter(function(x) { return x.date === d; })[0], box1 = el('div', 'body-dayvalue');
+      if (!pt) {
+        box1.appendChild(el('p', 'body-big is-none', d >= addDays(st.today, -1) ? '取り込み待ち' : '記録なし'));
+        b.appendChild(box1);
+        return;
+      }
+      box1.appendChild(big(it, pt.value));
+      var settled = isSettled(it.kind, d, st.today), w = compareWord(it, pt.value, normalBand(it, it.series, st.today));
+      box1.appendChild(el('p', 'body-cmp', settled ? w : '集計中（後の取り込みで増えることがあります）'));
+      b.appendChild(box1);
+      if (it.kind === 'sleep') b.appendChild(stageBar(it, d));
+      if (it.id === 'heart') {
+        var mn = (it.parts.min || []).filter(function(x) { return x.date === d; })[0], mx = (it.parts.max || []).filter(function(x) { return x.date === d; })[0];
+        if (mn && mx) b.appendChild(el('p', 'body-cmp', 'この日の幅 ' + rangeText(it, mn.value, mx.value)));
+      }
+    }
+    function big(it, v) {
+      return putValue(el('p', 'body-big'), it, v);
+    }
+    function periodView(it, b) {
+      if (it.mixed) { b.appendChild(el('p', 'body-empty', '値を読み分けられません')); return; }
+      if (st.period === 'year' && yearCol(it) && !st.year[it.id]) {
+        if (st.yearError[it.id]) {
+          var er = el('div', 'dash-error'); er.setAttribute('role', 'alert');
+          er.appendChild(el('p', 'dash-error-text', '読み込めませんでした。' + st.yearError[it.id]));
+          er.appendChild(button('dash-btn-sm', 'もう一度読み込む', function() { delete st.yearError[it.id]; renderDetail('.body-periods .active'); }));
+          b.appendChild(er);
+        } else { b.appendChild(el('p', 'dash-loading', '読み込み中...')); loadYear(it); }
+        return;
+      }
+      var slots = periodSlots(it), has = slots.some(function(s) { return s.value !== null; });
+      if (!has) { b.appendChild(el('p', 'body-empty', 'この期間の記録はありません。')); }
+      else {
+        var picked = slots.filter(function(s) { return s.key === st.pickedKey; })[0];
+        // 細い棒は指で狙えないので、前後へ 1 つずつ動かすボタンを添える
+        var at = picked ? slots.indexOf(picked) : slots.length, unit = st.period === 'year' ? '月' : '日', nav = el('div', 'body-readnav');
+        [['back', -1, '前の'], ['next', 1, '次の']].forEach(function(d) {
+          var btn = button('body-btn-icon is-pick-' + d[0], d[2] + unit, function() { st.pickedKey = slots[at + d[1]].key; renderDetail('.is-pick-' + d[0]); }, d[0], true);
+          btn.disabled = at + d[1] < 0 || at + d[1] >= slots.length;
+          nav.appendChild(btn);
+        });
+        var ro = el('p', 'body-readout', readout(it, picked)); ro.setAttribute('role', 'status'); nav.insertBefore(ro, nav.lastChild); b.appendChild(nav);
+        var band = normalBand(it, it.series, st.today), w = st.width;
+        b.appendChild(chart(it, slots, band, w));
+        var leg = [];
+        if (band) leg.push('帯＝ふだんの幅（直近30日のうち、多い日と少ない日を除いた真ん中の約15日。' + rangeText(it, band.lo, band.hi) + '）');
+        if (st.gapDrawn) leg.push(st.period === 'year' ? '破線＝記録の無い月がある' : '破線＝測らなかった日がある');
+        if (slots.some(function(s) { return s.partial; })) leg.push(it.kind === 'point' ? '最後の点＝今月の途中' : (st.period === 'year' ? '斜線＝今月の途中' : '斜線＝まだ増えることがある日'));
+        if (leg.length) b.appendChild(el('p', 'body-legend', leg.join('。') + '。'));
+        var sm = stats(slots);
+        if (sm) {
+          var dl = el('dl', 'body-stats');
+          [[st.period === 'year' ? '月平均の平均' : '平均', sm.avg], ['いちばん少ない', sm.min], ['いちばん多い', sm.max]].forEach(function(x, i) {
+            var c = el('div'); c.appendChild(el('dt', '', i && it.kind === 'point' ? (i === 1 ? 'いちばん低い' : 'いちばん高い') : (i && it.kind === 'sleep' ? (i === 1 ? 'いちばん短い' : 'いちばん長い') : x[0]))); c.appendChild(el('dd', '', valueText(it, x[1]))); dl.appendChild(c);
+          });
+          b.appendChild(dl);
+        }
+        var det = el('details', 'body-table'); det.appendChild(el('summary', '', '数値の一覧'));
+        var tb = el('table', 'dash-table'), body = el('tbody');
+        slots.slice().reverse().forEach(function(s) {
+          var tr = el('tr'), th = el('th', '', slotLabel(s.key)); th.scope = 'row';
+          tr.appendChild(th); tr.appendChild(el('td', '', s.value === null ? '記録なし' : valueText(it, s.value) + (s.partial ? '（途中）' : '') + (s.days ? '・' + s.days + '日分' : ''))); body.appendChild(tr);
+        });
+        tb.appendChild(body); det.appendChild(tb); b.appendChild(det);
+      }
+      if (st.period === 'year') {
+        var src = it.source === 'comp' ? it.series : (st.year[it.id] || []);
+        var from = src.length ? src[0].date : '';
+        if (from) b.appendChild(el('p', 'dash-note', from.slice(0, 4) + '年' + Number(from.slice(5, 7)) + '月' + Number(from.slice(8)) + '日からの記録を出しています。' + (it.source !== 'comp' && dayNo(st.today) - dayNo(from) > 1450 ? '表示は最長4年です。' : '')));
+        if (from && from < addDays(st.today, -365)) b.appendChild(button('dash-btn-sm is-years', st.years === 1 ? '4年分を見る' : '1年分に戻す', function() { st.years = st.years === 1 ? 4 : 1; st.pickedKey = null; renderDetail('.is-years'); }));
+      }
+    }
+    /** 詳細を描き直す。focusSel を渡すと、描き直した後に同じ役割のボタンへ焦点を戻す。 */
+    function renderDetail(focusSel) {
+      var b = box('body-detail');
+      if (!b) return;
+      // 幅・位置・開閉は消す前に覚える（空にしてから測ると、画面が先頭へ飛ぶ）
+      var cs = root.getComputedStyle(b), top = b.scrollTop, y = root.pageYOffset, old = b.querySelector('.body-table');
+      var same = b.getAttribute('data-shown') === st.detail, wasOpen = same && !!old && old.open;
+      st.width = b.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      b.setAttribute('data-shown', st.detail);
+      if (!focusSel && b.contains(doc.activeElement)) focusSel = '.body-periods .active';
+      drawDetail(clear(b));
+      var t = b.querySelector('.body-table');
+      if (t && wasOpen) t.open = true;
+      if (same) { b.scrollTop = top; if (root.pageYOffset !== y) root.scrollTo(0, y); }
+      var f = focusSel && b.querySelector(focusSel);
+      if (f && f.disabled) f = f.parentNode.querySelector('button:not(:disabled)');
+      if (f) f.focus({ preventScroll: true });
+    }
+    function drawDetail(b) {
+      var it = st.detail ? itemById(st.detail) : null;
+      if (!it) {
+        if (st.detail && st.items) b.appendChild(el('p', 'body-empty', 'この項目は見つかりませんでした。'));
+        else if (st.items) b.appendChild(el('p', 'body-empty', '左の項目を選ぶと、ここに推移が出ます。'));
+        if (st.detail) b.insertBefore(backLink(), b.firstChild);
+        return;
+      }
+      b.appendChild(backLink());
+      var h = el('div', 'body-dhead'); h.appendChild(icon(it.icon)); var t = el('h3', 'body-dtitle', it.label); t.tabIndex = -1; h.appendChild(t); b.appendChild(h);
+      var f = freshness(it, it.series, st.today);
+      if (st.period !== 'day') {
+        if (f.point) {
+          b.appendChild(big(it, f.point.value));
+          var band = normalBand(it, it.series, st.today), base = it.series.filter(function(p) { return isSettled(it.kind, p.date, st.today); }).pop();
+          var w = base && dayNo(st.today) - dayNo(base.date) <= 30 ? compareWord(it, base.value, band) : '';
+b.appendChild(el('p', 'body-cmp is-fresh', f.text));
+          if (w) b.appendChild(el('p', 'body-cmp', (base.date !== f.point.date ? dateLabel(base.date, st.today) + 'の' + valueText(it, base.value) + 'は、' : '') + w));
+        } else b.appendChild(el('p', 'body-big is-none', f.text));
+      }
+      var tabs = el('div', 'dash-tabs body-periods'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', '期間');
+      [['day', '日'], ['week', '週'], ['month', '月'], ['year', '年']].forEach(function(p) {
+        var x = button(st.period === p[0] ? 'active' : '', p[1], function() { st.period = p[0]; st.pickedKey = null; st.day = null; renderDetail('.body-periods .active'); });
+        x.setAttribute('aria-pressed', st.period === p[0] ? 'true' : 'false');
+        tabs.appendChild(x);
+      });
+      b.appendChild(tabs);
+      var main = el('div', 'body-dmain'); b.appendChild(main);
+      if (st.period === 'day') dayView(it, main); else periodView(it, main);
+      b.appendChild(el('p', 'dash-note', it.source === 'comp' ? '体組成計の計測値です。' :
+        (it.kind === 'sum' ? 'サーバの集計です。毎朝の取り込みで作るため、iPhone のヘルスケアの数字と違うことがあります。1時間ごとの動きは、まだ出せません。' : '毎朝の取り込みの値です。測った時刻は、まだ出せません。')));
+    }
+    function backLink() {
+      var a = el('a', 'body-back'); a.href = '#body'; a.appendChild(icon('back')); a.appendChild(el('span', '', 'からだの一覧'));
+      return a;
+    }
+
+    function renderHead() {
+      var up = box('body-updated'), e = box('body-edit');
+      if (up) {
+        var max = '';
+        (st.items || []).forEach(function(it) { if (it.source === 'daily' && it.series.length && it.series[it.series.length - 1].date > max) max = it.series[it.series.length - 1].date; });
+        up.textContent = !st.items ? '毎朝の取り込みの値を出します。' : (max ? '毎朝6時ごろの取り込みの値です。最後の記録は ' + dateLabel(max, st.today) + '。' : '取り込んだ記録がまだありません。');
+      }
+      if (e) {
+        e.hidden = !st.items;
+        clear(e); if (!st.edit) e.appendChild(icon('edit')); e.appendChild(el('span', '', st.edit ? '完了' : '編集'));
+      }
+    }
+    function render() {
+      var r = box('body-root');
+      if (r) { r.classList.toggle('has-detail', !!st.detail); r.classList.toggle('is-editing', st.edit); }
+      renderHead(); renderList(); renderDetail();
+    }
+
+    /** 画面の中の移動（一覧 ⇔ 詳細）。取得はしない。戻ったら一覧の元の位置へ戻す。 */
+    function route() {
+      var next = detailIdFromHash(root.location.hash), was = st.detail;
+      if (next === was) return;
+      if (!was) st.scroll = root.pageYOffset || 0;
+      st.detail = next; st.pickedKey = null; st.day = null; st.years = 1;
+      if (next) st.edit = false;
+      render();
+      if (isWide()) {
+        var r = next && box('body-list').querySelector('[data-item="' + cssId(next) + '"]'), it = itemById(next);
+        if (r) r.focus({ preventScroll: true });
+        if (it) say(it.label + 'の推移を右に表示しました');
+        return;
+      }
+      root.scrollTo(0, next ? 0 : st.scroll);
+      var f = next ? box('body-detail').querySelector('.body-dtitle') : box('body-list').querySelector('[data-item="' + cssId(was) + '"]');
+      if (f) f.focus({ preventScroll: true });
+    }
+
+    var eb = box('body-edit');
+    if (eb) eb.addEventListener('click', function() {
+      st.edit = !st.edit; st.undo = null;
+      if (st.edit && st.detail) root.location.hash = '#body';
+      render(); say(st.edit ? '編集を始めました' : '編集を終わりました');
+    });
+    var timer = null, lastW = 0;
+    root.addEventListener('resize', function() {
+      clearTimeout(timer);
+      timer = setTimeout(function() { var d = box('body-detail'); if (st.detail && d && d.clientWidth && d.clientWidth !== lastW) { lastW = d.clientWidth; renderDetail(); } }, 150);
+    });
+    return { load: function() { st.detail = detailIdFromHash(root.location.hash); load(); }, route: route };
+  }
+
+  root.HaeBody = { core: core, mount: mount };
+})(typeof window !== 'undefined' ? window : this);
+</script>
 
   <script>
 /**
@@ -1172,9 +2177,8 @@
     range: '90d',  // v0.4.3: デフォルト 30d → 90d でデータ点数を確保
     nocache: window.DASH_NOCACHE === true,
     charts: {},
-    // v0.4.0 / T-071 WS-5: 粒度切替（Health=daily, Workout=weekly が既定）
-    granularity: { health: 'daily', workout: 'weekly' },
-    health: { category: null, selected: [] }
+    // v0.4.0 / T-071 WS-5: 粒度切替（Workout=weekly が既定）
+    granularity: { workout: 'weekly' }
   };
 
   var BODY_PART_COLORS = {
@@ -1216,11 +2220,18 @@
   }
 
   function currentPage() {
-    var h = (location.hash || '#home').replace(/^#/, '');
-    return ['home', 'workout', 'health', 'trends', 'settings'].indexOf(h) >= 0 ? h : 'home';
+    var h = (location.hash || '#home').replace(/^#/, '').split('/')[0];
+    if (h === 'health') h = 'body';  // APP-BODY-UI-001: 旧「Health」の印を付けた URL は「からだ」を開く
+    return ['home', 'workout', 'body', 'trends', 'settings'].indexOf(h) >= 0 ? h : 'home';
   }
 
-  window.addEventListener('hashchange', function() { navigateTo(currentPage()); });
+  var bodyPage = null;  // APP-BODY-UI-001: 「からだ」（dashboard_body.html）。init で作る
+  window.addEventListener('hashchange', function() {
+    var page = currentPage(), sec = document.getElementById('page-body');
+    // 「からだ」の中の移動（一覧と詳細）は取り直さない
+    if (page === 'body' && bodyPage && sec && sec.classList.contains('active')) { bodyPage.route(); return; }
+    navigateTo(page);
+  });
 
   // ============================================================
   // API 呼び出しヘルパー
@@ -1232,7 +2243,7 @@
     var t0 = Date.now();
     // DASH-WORKERS-001 ④: loadPage の中で呼ばれた取得は、その「束」に数える（束の外の呼び出しは従来どおり）
     var ctx = loadCtx;
-    var usesRange = !!(opts && opts.range);
+    var usesRange = !!(opts && opts.range) && !(ctx && ctx.page === 'body');  // 「からだ」の期間は画面の期間ボタンと別
     if (ctx) { ctx.pending++; if (usesRange) ctx.rangeCalls++; }
     google.script.run
       .withSuccessHandler(function(result) {
@@ -1449,7 +2460,7 @@
     try {
       if (page === 'home') loadHome();
       else if (page === 'workout') loadWorkout();
-      else if (page === 'health') loadHealth();
+      else if (page === 'body') { if (bodyPage) bodyPage.load(); }
       else if (page === 'trends') loadTrends();
       else if (page === 'settings') loadSettings();
     } finally {
@@ -3314,202 +4325,6 @@
     });
   }
 
-  // --- Health ---
-  function loadHealth() {
-    callApi('api_getHealthSeries', { range: state.range, metrics: state.health.selected, granularity: state.granularity.health }, function(data) {
-      var catalog = data.catalog || {};
-      if (state.health.category === null) {
-        // 初回: 最も指標数が多いカテゴリを選択
-        var cats = Object.keys(catalog);
-        var best = null, bestN = -1;
-        cats.forEach(function(c) {
-          var n = catalog[c].length;
-          if (n > bestN) { bestN = n; best = c; }
-        });
-        state.health.category = best;
-      }
-      renderHealthCategoryTabs(catalog);
-      renderHealthMetricPicker(catalog, data.metrics || []);
-      renderHealthChart(data.metrics || []);
-    }, function(err) { setError('page-health-error', err); });
-  }
-
-  function renderHealthCategoryTabs(catalog) {
-    var box = clearChildren('health-category-tabs');
-    if (!box) return;
-    var cats = Object.keys(catalog).sort();
-    cats.forEach(function(cat) {
-      var btn = document.createElement('button');
-      btn.textContent = cat + '（' + catalog[cat].length + '）';
-      if (cat === state.health.category) btn.className = 'active';
-      btn.addEventListener('click', function() {
-        state.health.category = cat;
-        state.health.selected = []; // カテゴリ切替時は選択リセット
-        loadHealth();
-      });
-      box.appendChild(btn);
-    });
-  }
-
-  function renderHealthMetricPicker(catalog, currentMetrics) {
-    var picker = clearChildren('health-metric-picker');
-    if (!picker) return;
-    var cat = state.health.category;
-    var list = (cat && catalog[cat]) || [];
-    var currentNames = currentMetrics.map(function(m) { return m.name; });
-    if (list.length === 0) {
-      var p = document.createElement('p');
-      p.className = 'dash-loading';
-      p.textContent = '選択中カテゴリに指標なし';
-      picker.appendChild(p);
-      return;
-    }
-    list.forEach(function(meta) {
-      var label = document.createElement('label');
-      label.style.marginRight = '12px';
-      label.style.fontSize = '12px';
-      label.style.display = 'inline-block';
-      label.style.marginBottom = '4px';
-      var cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.value = meta.name;
-      cb.checked = currentNames.indexOf(meta.name) >= 0;
-      cb.addEventListener('change', function() {
-        var selected = Array.prototype.slice.call(picker.querySelectorAll('input:checked')).map(function(el) { return el.value; });
-        state.health.selected = selected;
-        callApi('api_getHealthSeries', { range: state.range, metrics: selected, granularity: state.granularity.health }, function(data) {
-          clearChildren('page-health-error');
-          renderHealthChart(data.metrics || []);
-        }, function(err) { setError('page-health-error', err); });
-      });
-      label.appendChild(cb);
-      var span = document.createElement('span');
-      span.textContent = ' ' + meta.name + (meta.unit ? ' (' + meta.unit + ')' : '') + ' [' + meta.agg_type + ']';
-      label.appendChild(span);
-      picker.appendChild(label);
-    });
-  }
-
-  // v0.4.1 / T-071 修正#3: 指標数 ≤ 2 は 2軸統合表示、≥ 3 は small multiples で指標ごとに分割表示
-  function renderHealthChart(metrics) {
-    var canvas = document.getElementById('chart-health');
-    var multi = document.getElementById('chart-health-multi');
-    var hint = document.getElementById('health-chart-hint');
-    if (!canvas || !multi) return;
-
-    // 既存チャート破棄
-    if (state.charts.health) { state.charts.health.destroy(); state.charts.health = null; }
-    if (state.charts.healthMulti) {
-      state.charts.healthMulti.forEach(function(c) { try { c.destroy(); } catch (e) {} });
-      state.charts.healthMulti = null;
-    }
-    while (multi.firstChild) multi.removeChild(multi.firstChild);
-
-    // ヒント表示（データ実範囲 < 選択期間の説明 ＋ 粒度×期間ミスマッチ警告）
-    if (hint) {
-      hint.textContent = '';
-      var hints = [];
-      var gran = state.granularity.health;
-      var range = state.range;
-      var rangeDays = parseInt(String(range).replace(/[^0-9]/g, ''), 10) || 0;
-      // T-125 フォロー: 期間ボタンを延ばしても表示が変わらない主因＝記録開始日より前のデータが無いこと。
-      // 選択期間がデータ実範囲を超える場合に理由を明示する（「ボタンが効かない」誤解を防ぐ）。
-      var allDates = [];
-      metrics.forEach(function(m) {
-        (m.series || []).forEach(function(p) { if (p && p.date) allDates.push(String(p.date).slice(0, 10)); });
-      });
-      if (allDates.length > 0 && rangeDays > 0) {
-        allDates.sort();
-        var earliest = allDates[0], latest = allDates[allDates.length - 1];
-        var spanDays = Math.round((Date.now() - new Date(earliest + 'T00:00:00').getTime()) / 86400000);
-        if (spanDays > 0 && spanDays < rangeDays - 7) {
-          hints.push('ℹ️ 表示データは ' + earliest + ' 〜 ' + latest + ' のみ。記録開始（' + earliest + '）より前のデータがないため、これより長い期間を選んでも表示は変わりません。');
-        }
-      }
-      if (gran === 'monthly' && rangeDays > 0 && rangeDays < 90) {
-        hints.push('注意: 月次粒度では期間 90日以上を推奨（現在 ' + range + ' のため1〜2点のみ表示の可能性）');
-      } else if (gran === 'weekly' && rangeDays > 0 && rangeDays < 30) {
-        hints.push('注意: 週次粒度では期間 30日以上を推奨（現在 ' + range + ' のため数点のみ表示の可能性）');
-      } else if (gran === 'daily' && rangeDays > 365) {
-        // T-125: 長期レンジ（18か月〜）×日次は点数過多で描画が重く読みにくい
-        hints.push('注意: 1年超の期間では週次/月次粒度を推奨（日次は点数が多く描画が重くなります）');
-      }
-      hint.textContent = hints.join('　—　');
-    }
-
-    var n = metrics.length;
-    var dark = currentTheme() === 'dark';
-    if (n <= 2) {
-      // 既存方式: 単一チャート 2軸
-      canvas.style.display = '';
-      multi.style.display = 'none';
-      var datasets = metrics.map(function(m, i) {
-        return {
-          label: m.name + (m.unit ? ' (' + m.unit + ')' : ''),
-          data: m.series.map(function(p) { return { x: p.date, y: p.value }; }),
-          borderColor: paletteColor(i, dark),
-          backgroundColor: paletteColor(i, dark),
-          tension: 0.2,
-          fill: false,
-          spanGaps: true,
-          yAxisID: 'y' + (i % 2)
-        };
-      });
-      state.charts.health = new Chart(canvas, {
-        type: 'line',
-        data: { labels: normalizeTimeSeries(datasets), datasets: datasets },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          scales: {
-            x: { type: 'category' },
-            y0: { type: 'linear', position: 'left' },
-            y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false } }
-          }
-        }
-      });
-    } else {
-      // small multiples: 指標ごとに別チャート
-      canvas.style.display = 'none';
-      multi.style.display = 'grid';
-      multi.style.gridTemplateColumns = 'repeat(auto-fit, minmax(300px, 1fr))';
-      multi.style.gap = '12px';
-      state.charts.healthMulti = [];
-      metrics.forEach(function(m, i) {
-        var cell = document.createElement('div');
-        cell.style.minHeight = '220px';
-        cell.style.position = 'relative';
-        var title = document.createElement('p');
-        title.style.fontSize = '13px';
-        title.style.fontWeight = '600';
-        title.style.margin = '0 0 4px 0';
-        title.textContent = m.name + (m.unit ? ' (' + m.unit + ')' : '') + ' [' + (m.agg_type || '-') + ']';
-        cell.appendChild(title);
-        var c = document.createElement('canvas');
-        c.style.maxHeight = '200px';
-        cell.appendChild(c);
-        multi.appendChild(cell);
-        var mds = [{
-          label: m.name,
-          data: m.series.map(function(p) { return { x: p.date, y: p.value }; }),
-          borderColor: paletteColor(i, dark),
-          backgroundColor: paletteColor(i, dark),
-          tension: 0.2,
-          fill: false
-        }];
-        var chart = new Chart(c, {
-          type: 'line',
-          data: { labels: normalizeTimeSeries(mds), datasets: mds },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { x: { type: 'category' }, y: { type: 'linear' } }
-          }
-        });
-        state.charts.healthMulti.push(chart);
-      });
-    }
-  }
-
   // --- Trends ---
   function loadTrends() {
     callApi('api_getTrendsMonthly', {}, function(data) {
@@ -4276,8 +5091,8 @@
       btn.addEventListener('click', function() {
         var page = currentPage();
         var g = btn.dataset.granularity;
-        // ページ別 granularity を更新（health/workout のみ対応）
-        if (page === 'health' || page === 'workout') {
+        // ページ別 granularity を更新（workout のみ対応）
+        if (page === 'workout') {
           state.granularity[page] = g;
         }
         // 同ページ内のボタン active 切替（兄弟スコープに限定）
@@ -4382,6 +5197,7 @@
     setupTheme();
     bindRangeControls();
     bindDiagToggle();
+    bodyPage = window.HaeBody ? window.HaeBody.mount({ callApi: callApi, setError: setError }) : null;
     navigateTo(currentPage());
   }
 
