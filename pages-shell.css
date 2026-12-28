@@ -38,6 +38,31 @@ html.pages-locked, html.pages-locked body { overflow: hidden; }
   .pages-gate-panel { padding: 28px 22px 22px; }
 }
 
+/* [APP-AUTH-001] アプリの殻で使う 2 つ。ブラウザでは中身を作らないので出ない。
+   ログイン画面の「最後のスコア」と、画面を消さずに出す知らせの帯。 */
+.pages-gate-score { margin: 0 0 22px; padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.pages-gate-score[hidden] { display: none; }
+.pages-gate-score-head { margin: 0 0 8px; font-size: 13px; color: var(--sub); }
+.pages-gate-score dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 6px; margin: 0; }
+.pages-gate-score dl > :first-child { grid-column: 1 / -1; }  /* 総合は 1 行目。幅 320px でも「体組成」が折れない */
+@media (max-height: 480px) {  /* 横向き: ログインのボタンを下へ押し出さない */
+  .pages-gate-score { margin-bottom: 12px; padding: 8px 12px; }
+  .pages-gate-score dl { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pages-gate-score dl > :first-child { grid-column: auto; }
+}
+.pages-gate-score dt { font-size: 12px; color: var(--sub); }
+.pages-gate-score dd { margin: 0; font-size: 20px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pages-gate-later { min-height: 44px; margin: 6px 0 0 -14px; padding: 0 14px; font: inherit; font-size: 14px; color: var(--sub); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.pages-gate-later[hidden] { display: none; }
+.pages-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 16px; padding: 10px 14px;
+  background: var(--warn-soft); border: 1px solid var(--line); border-radius: var(--r-sm); font-size: 14px; line-height: 1.6; color: var(--ink); }
+.pages-bar-icon { flex: 0 0 20px; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dash-main[tabindex="-1"]:focus { outline: none; }  /* ログイン後に焦点の起点を置くだけの要素 */
+.pages-bar-text { flex: 1 1 180px; min-width: 0; }
+.pages-bar-login { min-height: 44px; padding: 0 18px; font: inherit; font-weight: 600; color: var(--on-accent); background: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; cursor: pointer; }
+.pages-bar-login:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
 /* [APP-SHELL-001] アプリの殻の中だけ（html.dash-app は pages-shell.js がネイティブのときに付ける）。
    殻は画面の端まで描く（viewport-fit=cover・iOS の contentInset の既定 never・Android の SystemBars の既定 css）ため、
    状態バー・ノッチ・ホームバーの安全域を余白に足す。ブラウザでは付かない＝Web 版の見た目は変えない。 */

@@ -13,13 +13,19 @@
 (function () {
   'use strict';
   var CALLBACK = 'com.says1000.haedashboard:/auth';
-  var NONCE_RE = /^[A-Za-z0-9_-]{32,128}$/;
+  // [APP-AUTH-001] いまのアプリの nonce。この形のトークンは端末の登録にしか使えない（登録は知らせのメールと一覧に残る）
+  var NONCE_RE = /^hd1_[A-Za-z0-9_-]{43}$/;
+  // 古い版のアプリの nonce を受けるか。全端末が新しい版になったら false にして公開する（APP-SHELL-001_design §9.3）。
+  // true の間は、登録の記録に残らない 1 時間のトークンを出せてしまう
+  var ACCEPT_LEGACY_NONCE = true;
+  var LEGACY_NONCE_RE = /^[A-Za-z0-9_-]{32,128}$/;
   var cfg = window.DASH_PAGES_CONFIG || {};
 
-  function readNonce(search) {
+  function readNonce(search, acceptLegacy) {
     var m = /[?&]nonce=([^&#]*)/.exec(search || '');
     var v = m ? decodeURIComponent(m[1]) : '';
-    return NONCE_RE.test(v) ? v : '';
+    if (NONCE_RE.test(v)) return v;
+    return (acceptLegacy === true && v.indexOf('hd1_') !== 0 && LEGACY_NONCE_RE.test(v)) ? v : '';
   }
 
   function decodeClaims(token) {
@@ -57,7 +63,7 @@
     el.classList.toggle('al-msg--error', !!isError);
   }
 
-  var nonce = readNonce(location.search);
+  var nonce = readNonce(location.search, ACCEPT_LEGACY_NONCE);
 
   function onCredential(resp) {
     var url = resp && resp.credential ? callbackUrl(resp.credential, nonce) : '';

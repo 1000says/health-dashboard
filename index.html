@@ -307,10 +307,12 @@
   /* ACCESS-SETTINGS-001: アクセス権限（閲覧アカウント管理）。既存設定カードの M-1/M-2/m-3 規約をミラー。 */
   #settings-access input,
   #settings-access select,
-  #settings-access button { min-height: 44px; font-size: 16px; }
+  #settings-access button,
+  #settings-devices button { min-height: 44px; font-size: 16px; }
   #settings-access input:focus-visible,
   #settings-access select:focus-visible,
-  #settings-access button:focus-visible { outline: 2px solid var(--accent-tx); outline-offset: 1px; }
+  #settings-access button:focus-visible,
+  #settings-devices button:focus-visible { outline: 2px solid var(--accent-tx); outline-offset: 1px; }
   #settings-access input::placeholder { color: var(--sub); opacity: 1; }
   .acc-list { list-style: none; margin: 4px 0 16px; padding: 0; border-top: 1px solid var(--line); }
   .acc-row {
@@ -326,6 +328,8 @@
   .acc-remove.is-confirm { background: var(--down); color: var(--card); border-color: var(--down); }
   .acc-remove:disabled { opacity: 0.6; cursor: not-allowed; }
   .acc-lock { font-size: 12px; color: var(--sub); }
+  .dev-meta { display: block; margin-top: 2px; font-size: 13px; color: var(--sub); }
+  .dev-meta.is-warn { color: var(--warn-tx); }
   .acc-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
   .acc-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .acc-field label { font-size: 13px; color: var(--sub); }
@@ -877,15 +881,17 @@
 </head>
 <body>
   <!-- [DASH-PAGES-001] ログイン画面（build-pages.js が <body> 直後へ差し込む・GAS 版には無い） -->
-  <div id="pages-gate" class="pages-gate" role="dialog" aria-modal="true" aria-labelledby="pages-gate-title">
+  <div id="pages-gate" class="pages-gate" role="dialog" aria-modal="true" aria-labelledby="pages-gate-title" aria-describedby="pages-gate-msg pages-gate-lead">
     <div id="pages-gate-panel" class="pages-gate-panel" tabindex="-1">
       <svg class="pages-gate-mark" width="44" height="44" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
         <path d="M32 7 L48 30 H16 Z"/><path d="M32 57 L16 34 H48 Z" opacity=".4"/>
       </svg>
       <h1 id="pages-gate-title" class="pages-gate-title">マイヘルスダッシュボード</h1>
-      <p class="pages-gate-lead">Google アカウントでログインすると、記録を読み込みます。</p>
+      <p id="pages-gate-lead" class="pages-gate-lead">Google アカウントでログインすると、記録を読み込みます。</p>
+      <div id="pages-gate-score" class="pages-gate-score" hidden></div>
       <div id="pages-gate-button" class="pages-gate-button"></div>
       <p id="pages-gate-msg" class="pages-gate-msg" role="status" aria-live="polite"></p>
+      <button type="button" id="pages-gate-later" class="pages-gate-later" hidden>あとで</button>
       <p class="pages-gate-hint">入れるのは @1000says.com の Google アカウントだけです。個人の Gmail では入れません。ログインは約 1 時間、またはタブを閉じるまで有効です。</p>
     </div>
   </div>
@@ -1182,6 +1188,12 @@
   <h3>アクセス権限</h3>
   <p class="dash-note u-mt-0">このダッシュボードを見られる Google アカウントを管理します。追加すると、データのスプレッドシートも自動で共有されます。</p>
   <div id="settings-access"><p class="dash-loading">読み込み中...</p></div>
+
+  <!-- APP-AUTH-001: アプリ（iPhone・iPad・Android）のログイン中の端末。自分の端末だけを出し、外せる。
+       読み書きは認可付き RPC api_getDevices／api_dashRemoveDevice（src/dash_device.js）。DOM は renderDevices() が XSS 安全に生成。 -->
+  <h3>ログイン中の端末</h3>
+  <p class="dash-note u-mt-0">アプリでログインしている端末です。使っている間は期限が自動で延び、90 日使わないと切れます。</p>
+  <div id="settings-devices"><p class="dash-loading">読み込み中...</p></div>
 
   <!-- FEEDBACK-FORM-001: 改善要望フォーム。投稿は認可付き RPC api_submitFeedback で FeedbackInbox シートに一次受付され、
        Claude がトリアージ（優先度判断→backlog 起票→実装）する。DOM は renderFeedbackForm() が XSS安全に動的生成。 -->
@@ -2507,6 +2519,8 @@ b.appendChild(el('p', 'body-cmp is-fresh', f.text));
     }, function(err) { setError('page-settings-error', err); clearChildren('settings-health-goal'); clearChildren('settings-activity-goals'); clearChildren('settings-birth-year'); });
     // ACCESS-SETTINGS-001: アクセス権限（score 非依存・独立取得）
     loadAccessSettings();
+    // APP-AUTH-001: アプリのログイン中の端末（score 非依存・独立取得）
+    loadDevices();
     // FEEDBACK-FORM-001: 改善要望フォーム（静的・score 非依存。score 取得失敗でも投稿できるよう独立描画）
     renderFeedbackForm();
   }
@@ -2625,7 +2639,7 @@ b.appendChild(el('p', 'body-cmp is-fresh', f.text));
     fbNote.style.flex = '1'; fbNote.style.minWidth = '140px'; fbNote.style.padding = '6px 8px'; fbNote.style.border = '1px solid var(--field-border)'; fbNote.style.borderRadius = '6px'; fbNote.style.background = 'var(--card)'; fbNote.style.color = 'var(--ink)'; fbNote.style.fontSize = '16px';
     fbNote.setAttribute('aria-label', 'スコア評価の任意メモ');
     var fbStatus = document.createElement('span'); fbStatus.style.fontSize = '12px'; fbStatus.setAttribute('role', 'status'); fbStatus.setAttribute('aria-live', 'polite');
-    function fbSnapshot() { return { overall: wk.overall, recovery: wk.recovery, activity: wk.activity, body: wk.body, training: wk.training }; }
+    function fbSnapshot() { return { overall: wk.overall, recovery: wk.recovery, activity: wk.activity, body: wk.body, training: wk.training, sleep: wk.sleep == null ? null : wk.sleep, engine: score.engine || '', calc: score.calc || '' }; }
     function fbSend(rating, btnEls) {
       btnEls.forEach(function(b) { b.disabled = true; b.style.opacity = '0.6'; b.style.cursor = 'not-allowed'; });
       fbStatus.textContent = '送信中…'; fbStatus.style.color = 'var(--flat-w)'; // uiux U4/§C-0: グラデ banner 上は banner 専用 AA 安全トークン（-w）を使う
@@ -3180,6 +3194,94 @@ b.appendChild(el('p', 'body-cmp is-fresh', f.text));
           btn.disabled = false; disarm();
           var st = box.querySelector('.acc-status');
           if (st) { st.textContent = '削除できませんでした: ' + accErrMsg(err); st.style.color = 'var(--down)'; }
+        });
+      });
+      return btn;
+    }
+  }
+
+  // APP-AUTH-001: アプリのログイン中の端末。見た目はアクセス権限の一覧（.acc-*）を使う。
+  var deviceTimers = [];
+  function deviceDate(iso) {
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? '不明' : d.toLocaleDateString('ja-JP');
+  }
+  function loadDevices(flash) {
+    callApi('api_getDevices', {}, function(res) { renderDevices(res, flash || null); }, function() {
+      renderDevices(null, { text: '読み込めませんでした。時間をおいて、もう一度開いてください。', color: 'var(--down)' });
+    });
+  }
+  function renderDevices(res, flash) {
+    deviceTimers.forEach(function(t) { clearTimeout(t); }); deviceTimers = [];
+    var box = clearChildren('settings-devices');
+    if (!box) return;
+    var card = document.createElement('div'); card.className = 'dash-form-card';
+    var list = (res && res.devices) || [];
+    if (res && !list.length) {
+      var none = document.createElement('p'); none.className = 'u-mt-0'; none.style.margin = '0'; none.style.color = 'var(--ink)';
+      none.textContent = 'アプリでログインしている端末はありません。';
+      card.appendChild(none);
+    }
+    if (list.length) {
+      var ul = document.createElement('ul'); ul.className = 'acc-list';
+      list.forEach(function(dv) {
+        var li = document.createElement('li'); li.className = 'acc-row';
+        var name = document.createElement('span'); name.className = 'acc-email';
+        var strong = document.createElement('strong'); strong.textContent = dv.label;
+        var meta = document.createElement('span'); meta.className = 'dev-meta';
+        meta.textContent = '登録 ' + deviceDate(dv.createdAt) + '・最後に使った日 ' + deviceDate(dv.lastUsedAt) + '・期限 ' + deviceDate(dv.expiresAt);
+        name.appendChild(strong); name.appendChild(meta);
+        if (dv.unnotified) {
+          var un = document.createElement('span'); un.className = 'dev-meta is-warn'; un.textContent = '登録の知らせのメールを送れませんでした'; name.appendChild(un);
+        }
+        li.appendChild(name);
+        if (dv.current) {
+          var tags = document.createElement('span'); tags.className = 'acc-tags';
+          var b = document.createElement('span'); b.className = 'dash-badge is-success'; b.textContent = 'この端末'; tags.appendChild(b);
+          li.appendChild(tags);
+          var lock = document.createElement('span'); lock.className = 'acc-lock'; lock.textContent = 'ログアウトで外せます';
+          li.appendChild(lock);
+        } else {
+          li.appendChild(buildDeviceRemoveButton(dv));
+        }
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+      var note = document.createElement('p'); note.className = 'dash-note u-mt-0'; note.style.marginBottom = '0';
+      note.textContent = '外した端末に残るログイン情報とスコアは、その端末が次に通信したときに消えます。なくした端末は、Google アカウントの「お使いのデバイス」からもログアウトしてください。ブラウザに Google のログインが残っていると、アプリへ入り直せるためです。';
+      card.appendChild(note);
+    }
+    var status = document.createElement('div'); status.className = 'acc-status';
+    status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
+    if (flash) { status.textContent = flash.text; status.style.color = flash.color; }
+    card.appendChild(status);
+    box.appendChild(card);
+
+    // 2 回押しで確定（1 回目で「本当に外す」・5 秒で戻る。アクセス権限の削除と同じ作法）
+    function buildDeviceRemoveButton(dv) {
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'acc-remove'; btn.textContent = '外す';
+      var idleLabel = dv.label + '（登録 ' + deviceDate(dv.createdAt) + '）を外す';
+      btn.setAttribute('aria-label', idleLabel);
+      var timer = null;
+      function disarm() {
+        clearTimeout(timer); timer = null;
+        btn.classList.remove('is-confirm'); btn.textContent = '外す'; btn.setAttribute('aria-label', idleLabel);
+      }
+      btn.addEventListener('click', function() {
+        if (!btn.classList.contains('is-confirm')) {
+          btn.classList.add('is-confirm'); btn.textContent = '本当に外す';
+          btn.setAttribute('aria-label', dv.label + ' を本当に外す（もう一度押すと確定・5秒で解除）');
+          timer = setTimeout(disarm, 5000);
+          deviceTimers.push(timer);
+          return;
+        }
+        clearTimeout(timer);
+        btn.disabled = true; btn.textContent = '外しています…';
+        callApi('api_dashRemoveDevice', { id: dv.id }, function() {
+          loadDevices({ text: '✓ ' + dv.label + ' を外しました。', color: 'var(--up)' });
+        }, function() {
+          btn.disabled = false; disarm();
+          status.textContent = 'まだ外せていません。時間をおいて、もう一度押してください。'; status.style.color = 'var(--down)';
         });
       });
       return btn;
